@@ -1125,7 +1125,7 @@ export async function listPostComments(postId: string): Promise<PostComment[]> {
  try {
  const { data, error } = await supabase
  .from('post_comments')
- .select('*, author:profiles(full_name, role, department, avatar_url)')
+ .select('*, author:profiles!post_comments_author_id_fkey(full_name, role, department, avatar_url)')
  .eq('post_id', postId)
  .order('created_at', { ascending: true });
 

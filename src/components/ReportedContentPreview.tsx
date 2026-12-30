@@ -37,7 +37,7 @@ export function ReportedContentPreview({ report }: { report: Report }) {
       }
       const { data: row } = await supabase
         .from('jobs')
-        .select('title, company, location, description, poster:profiles(full_name)')
+        .select('title, company, location, description, poster:profiles!jobs_poster_id_fkey(full_name)')
         .eq('id', report.targetId)
         .maybeSingle();
       return row as any;

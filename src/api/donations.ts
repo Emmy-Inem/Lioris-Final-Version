@@ -64,7 +64,7 @@ export async function listGivingCampaigns(campusCode?: string): Promise<GivingCa
 
   let req = supabase
     .from('giving_campaigns')
-    .select('*, creator:profiles(full_name)')
+    .select('*, creator:profiles!giving_campaigns_creator_id_fkey(full_name)')
     .eq('review_status', 'approved')
     .eq('is_closed', false)
     .order('created_at', { ascending: false });
@@ -152,7 +152,7 @@ export async function openGivingPage(campaignId: string): Promise<string> {
 export async function listPendingGivingCampaigns(): Promise<GivingCampaign[]> {
   const { data, error } = await supabase
     .from('giving_campaigns')
-    .select('*, creator:profiles(full_name)')
+    .select('*, creator:profiles!giving_campaigns_creator_id_fkey(full_name)')
     .eq('review_status', 'pending')
     .order('created_at', { ascending: true });
   if (error) throw error;
