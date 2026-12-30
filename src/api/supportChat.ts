@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { getFriendlyErrorMessage } from '../utils/errors';
+import { readEdgeFunctionError } from './auth';
 
 export interface SupportChatTurn {
   role: 'user' | 'assistant';
@@ -23,11 +23,18 @@ export async function sendSupportChatMessage(message: string, history: SupportCh
   });
 
   if (error || (data as any)?.error) {
+    if (error) {
+      const parsed = await readEdgeFunctionError(error, 'The AI assistant could not respond. Please try again.');
+      if (parsed.code === 'not_configured') {
+        throw new Error('The AI assistant is not available right now. Please open a support ticket instead.');
+      }
+      throw new Error(parsed.message);
+    }
     const serverError = (data as any)?.error;
     if (serverError === 'not_configured') {
       throw new Error('The AI assistant is not available right now. Please open a support ticket instead.');
     }
-    throw new Error(getFriendlyErrorMessage(error, (data as any)?.message || 'The AI assistant could not respond. Please try again.'));
+    throw new Error((data as any)?.message || (typeof serverError === 'string' ? serverError : 'The AI assistant could not respond. Please try again.'));
   }
 
   const content = typeof (data as any)?.content === 'string' ? (data as any).content : '';

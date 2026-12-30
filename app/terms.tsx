@@ -90,7 +90,7 @@ export default function TermsOfServiceScreen() {
             </Pressable>
 
             <Pressable
-              onPress={() => router.push('/')}
+              onPress={() => (router.canGoBack() ? router.back() : router.push('/'))}
               accessibilityRole="button"
               accessibilityLabel="Back to home"
               style={{

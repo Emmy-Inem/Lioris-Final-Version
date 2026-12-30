@@ -296,7 +296,7 @@ export function ChatThread({ conversationId }: { conversationId: string }) {
 
   function handleJoinCallFromMessage(content: string) {
     haptics.medium();
-    const details = extractCallDetails(content);
+    const details = extractCallDetails(content, conversationId);
     if (details) {
       setActiveCall(details);
     }
@@ -589,7 +589,7 @@ export function ChatThread({ conversationId }: { conversationId: string }) {
 
           // Rich Call Invitation Card
           if (isCallMessage(item.content)) {
-            const callInfo = extractCallDetails(item.content);
+            const callInfo = extractCallDetails(item.content, conversationId);
             const isVoice = callInfo?.callType === 'voice';
             return (
               <View style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginVertical: 4 }}>

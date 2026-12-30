@@ -3,6 +3,7 @@
  * implementations can't drift on how they vet messages coming off the Supabase Realtime channel.
  */
 import { supabase } from '@/api/supabase';
+import { buildSignalingChannelName } from '@/utils/webrtcRoom';
 
 export const ICE_SERVERS = [
   { urls: 'stun:stun.l.google.com:19302' },
@@ -102,7 +103,6 @@ export function isValidIceCandidate(value: unknown): boolean {
   );
 }
 
-/** Signaling channel name is derived identically on both platforms. */
 export function signalingChannelName(roomName: string): string {
-  return `webrtc:${roomName.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+  return buildSignalingChannelName(roomName);
 }

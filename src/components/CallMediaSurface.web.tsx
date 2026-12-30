@@ -10,8 +10,12 @@ export function CallMediaSurface({ kind, stream, isVideo, mirrored, style }: Cal
   const elRef = React.useRef<any>(null);
 
   React.useEffect(() => {
-    if (elRef.current) {
-      elRef.current.srcObject = stream ?? null;
+    const el = elRef.current;
+    if (el) {
+      el.srcObject = stream ?? null;
+      if (stream && typeof el.play === 'function') {
+        el.play().catch(() => {});
+      }
     }
   }, [stream]);
 

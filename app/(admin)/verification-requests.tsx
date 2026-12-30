@@ -244,6 +244,7 @@ export default function VerificationRequestsScreen() {
 
   function invalidateVerificationQueries() {
     queryClient.invalidateQueries({ queryKey: ['verification-requests'] });
+    queryClient.invalidateQueries({ queryKey: ['verifications', 'pending'] });
     queryClient.invalidateQueries({ queryKey: ['profile'] });
     queryClient.invalidateQueries({ queryKey: ['notifications'] });
   }

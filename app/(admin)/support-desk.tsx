@@ -148,6 +148,7 @@ export default function SupportDeskScreen() {
       if (ok) {
         toast.success(`Ticket status updated to ${newStatus.replace('_', ' ')}.`);
         queryClient.invalidateQueries({ queryKey: ['support_tickets'] });
+        queryClient.invalidateQueries({ queryKey: ['support-tickets', 'open-count'] });
         setSelectedTicket(null);
       } else {
         toast.error('Failed to update ticket status.');
@@ -175,6 +176,7 @@ export default function SupportDeskScreen() {
           adminNotes: (adminNotes ? adminNotes + '\n' : '') + `[Remediation] Student ID reassigned to ${newMatricInput.trim()}.`,
         });
         queryClient.invalidateQueries({ queryKey: ['support_tickets'] });
+        queryClient.invalidateQueries({ queryKey: ['support-tickets', 'open-count'] });
         setSelectedTicket(null);
       } else {
         toast.error(res.error || 'Failed to update student ID.');
@@ -205,6 +207,7 @@ export default function SupportDeskScreen() {
           adminNotes: (adminNotes ? adminNotes + '\n' : '') + `[Remediation] Transferred campus to ${newCampusInput.trim().toUpperCase()}.`,
         });
         queryClient.invalidateQueries({ queryKey: ['support_tickets'] });
+        queryClient.invalidateQueries({ queryKey: ['support-tickets', 'open-count'] });
         setSelectedTicket(null);
       } else {
         toast.error(res.error || 'The campus was not changed. Only a Super Admin can move a member to another campus.');
@@ -227,6 +230,7 @@ export default function SupportDeskScreen() {
           adminNotes: (adminNotes ? adminNotes + '\n' : '') + '[Remediation] Verification badge approved by admin.',
         });
         queryClient.invalidateQueries({ queryKey: ['support_tickets'] });
+        queryClient.invalidateQueries({ queryKey: ['support-tickets', 'open-count'] });
         setSelectedTicket(null);
       } else {
         toast.error('Failed to grant verification badge.');
@@ -252,6 +256,7 @@ export default function SupportDeskScreen() {
           adminNotes: (adminNotes ? adminNotes + '\n' : '') + `[Remediation] Password reset email dispatched to ${selectedTicket.userEmail}.`,
         });
         queryClient.invalidateQueries({ queryKey: ['support_tickets'] });
+        queryClient.invalidateQueries({ queryKey: ['support-tickets', 'open-count'] });
         setSelectedTicket(null);
       } else {
         toast.error(res.message);
@@ -278,6 +283,7 @@ export default function SupportDeskScreen() {
               if (ok) {
                 toast.success('Ticket deleted.');
                 queryClient.invalidateQueries({ queryKey: ['support_tickets'] });
+        queryClient.invalidateQueries({ queryKey: ['support-tickets', 'open-count'] });
                 setSelectedTicket(null);
               } else {
                 toast.error('Failed to delete ticket.');

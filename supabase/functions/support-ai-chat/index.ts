@@ -124,6 +124,7 @@ Deno.serve(async (req: Request) => {
   if (preflight) return preflight;
   if (req.method !== 'POST') return jsonResponse(req, { error: 'Method not allowed' }, 405);
 
+  try {
   const auth = await requireUser(req);
   if (!auth.ok) return auth.response;
   const { user, callerClient } = auth.caller;
@@ -231,4 +232,8 @@ Deno.serve(async (req: Request) => {
   }
 
   return jsonResponse(req, { error: 'AI service unavailable.' }, 502);
+  } catch (err) {
+    console.error('[support-ai-chat] Unexpected error:', err instanceof Error ? err.message : 'unknown');
+    return jsonResponse(req, { error: 'AI service unavailable.' }, 500);
+  }
 });

@@ -19,14 +19,30 @@ import { useFeatureFlags, FeatureKey } from '@/context/FeatureFlagsContext';
 import { useToast } from '@/context/ToastContext';
 import { resolveNotificationRoute, getFeedRoute } from '@/utils/notificationRouter';
 
-const RAW_QUICK_COMMANDS: { id: string; title: string; subtitle: string; icon: any; href: string; flagKey?: FeatureKey }[] = [
-  { id: 'feed', title: 'Forum & Discussions', subtitle: 'Browse student threads, polls and queries', icon: 'chatbubbles-outline', href: '/(student)/feed', flagKey: 'discussion_workspaces' },
+const RAW_QUICK_COMMANDS: {
+  id: string;
+  title: string;
+  subtitle: string;
+  icon: any;
+  href: string;
+  roles?: Array<'student' | 'alumni' | 'staff' | 'admin'>;
+  flagKey?: FeatureKey;
+}[] = [
+  { id: 'dashboard', title: 'Admin Dashboard', subtitle: 'Overview, moderation summary & campus health', icon: 'grid-outline', href: '/(admin)/dashboard', roles: ['admin'] },
+  { id: 'feed', title: 'Forum & Discussions', subtitle: 'Browse campus threads, polls and queries', icon: 'chatbubbles-outline', href: '/(student)/feed', flagKey: 'discussion_workspaces' },
   { id: 'messages', title: 'Direct Messages & Chats', subtitle: 'Private 1-on-1 messages with peers and mentors', icon: 'chatbubble-ellipses-outline', href: '/(student)/messages', flagKey: 'e2ee_messaging' },
-  { id: 'resources', title: 'Past Questions & Notes Library', subtitle: 'Search and download academic course materials', icon: 'folder-open-outline', href: '/(student)/resources', flagKey: 'academic_resources' },
-  { id: 'marketplace', title: 'Campus Marketplace', subtitle: 'Buy/sell textbooks, electronics & lab coats', icon: 'cart-outline', href: '/(student)/marketplace', flagKey: 'marketplace' },
+  { id: 'resources', title: 'Past Questions & Notes Library', subtitle: 'Search and download academic course materials', icon: 'folder-open-outline', href: '/(student)/resources', roles: ['student'], flagKey: 'academic_resources' },
+  { id: 'marketplace', title: 'Campus Marketplace', subtitle: 'Buy/sell textbooks, electronics & lab coats', icon: 'cart-outline', href: '/(student)/marketplace', roles: ['student'], flagKey: 'marketplace' },
   { id: 'events', title: 'Events & Tech Hackathons', subtitle: 'Upcoming campus workshops, live streams & meetups', icon: 'calendar-outline', href: '/(student)/events-list', flagKey: 'campus_events' },
-  { id: 'mentorship', title: 'Mentorship & Class Reps', subtitle: 'Connect with alumni mentors & leaders', icon: 'people-outline', href: '/(student)/mentorship', flagKey: 'alumni_mentorship' },
-  { id: 'study-groups', title: 'Study Pods & Circles', subtitle: 'Join exam revision groups for your cohort', icon: 'school-outline', href: '/(student)/study-groups', flagKey: 'study_groups' },
+  { id: 'mentorship', title: 'Mentorship & Class Reps', subtitle: 'Connect with alumni mentors & leaders', icon: 'people-outline', href: '/(student)/mentorship', roles: ['student', 'alumni'], flagKey: 'alumni_mentorship' },
+  { id: 'study-groups', title: 'Study Pods & Circles', subtitle: 'Join exam revision groups for your cohort', icon: 'school-outline', href: '/(student)/study-groups', roles: ['student'], flagKey: 'study_groups' },
+  { id: 'jobs', title: 'Jobs & Opportunities', subtitle: 'Explore career opportunities & alumni postings', icon: 'briefcase-outline', href: '/(alumni)/jobs', roles: ['alumni'], flagKey: 'career_page' },
+  { id: 'network', title: 'Alumni Directory', subtitle: 'Connect with fellow graduates by industry & year', icon: 'globe-outline', href: '/(alumni)/network', roles: ['alumni'], flagKey: 'alumni_network' },
+  { id: 'giving', title: 'Give Back Campaigns', subtitle: 'Support campus initiatives and scholarships', icon: 'heart-outline', href: '/(alumni)/giving', roles: ['alumni'], flagKey: 'donations' },
+  { id: 'moderation', title: 'Staff Moderation', subtitle: 'Review campus reports and flagged items', icon: 'shield-checkmark-outline', href: '/(staff)/moderation', roles: ['staff'] },
+  { id: 'user-directory', title: 'User Directory', subtitle: 'Manage members, roles and campus accounts', icon: 'people-circle-outline', href: '/(admin)/user-directory', roles: ['admin'] },
+  { id: 'moderation-queue', title: 'Moderation Queue', subtitle: 'Action reports, takedowns and content reviews', icon: 'shield-outline', href: '/(admin)/moderation-queue', roles: ['admin'] },
+  { id: 'analytics', title: 'Campus Analytics', subtitle: 'Engagement trends and platform metrics', icon: 'bar-chart-outline', href: '/(admin)/analytics', roles: ['staff', 'admin'] },
   { id: 'settings', title: 'Settings & Security', subtitle: 'Configure 2FA, campus theme & privacy', icon: 'settings-outline', href: '/(student)/settings' },
 ];
 
@@ -41,6 +57,7 @@ export function DesktopTopBar() {
  const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
  const [searchQuery, setSearchQuery] = useState('');
+ const [paletteIndex, setPaletteIndex] = useState(0);
 
   const { data: profile } = useQuery({
     queryKey: ['profile', 'me', user?.id],
@@ -123,11 +140,54 @@ export function DesktopTopBar() {
  }
  };
 
- const filteredCommands = RAW_QUICK_COMMANDS.filter((item) => (item.flagKey ? isFeatureEnabled(item.flagKey) : true)).filter(
- (c) =>
- c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
- c.subtitle.toLowerCase().includes(searchQuery.toLowerCase()),
+ const filteredCommands = RAW_QUICK_COMMANDS.filter((item) => {
+   if (item.roles && !item.roles.includes(role as any)) return false;
+   if (item.flagKey && !isFeatureEnabled(item.flagKey)) return false;
+   return true;
+ }).filter(
+   (c) =>
+     c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+     c.subtitle.toLowerCase().includes(searchQuery.toLowerCase()),
  );
+
+ const resolveCommandHref = (cmd: (typeof RAW_QUICK_COMMANDS)[number]) => {
+   if (cmd.id === 'feed') return getFeedRoute(user?.role);
+   if (cmd.href.startsWith('/(student)/') && role !== 'student') {
+     return cmd.href.replace('/(student)/', `/(${role})/`);
+   }
+   if (cmd.href.startsWith('/(admin)/') && role === 'staff') {
+     return cmd.href.replace('/(admin)/', '/(staff)/');
+   }
+   return cmd.href;
+ };
+
+ const runCommand = (cmd: (typeof RAW_QUICK_COMMANDS)[number]) => {
+   setCommandPaletteOpen(false);
+   router.push(resolveCommandHref(cmd) as any);
+ };
+
+ useEffect(() => {
+   setPaletteIndex(0);
+ }, [searchQuery, commandPaletteOpen]);
+
+ useEffect(() => {
+   if (Platform.OS !== 'web' || !commandPaletteOpen || typeof window === 'undefined') return;
+   const onKey = (e: KeyboardEvent) => {
+     if (e.key === 'ArrowDown') {
+       e.preventDefault();
+       setPaletteIndex((i) => (filteredCommands.length > 0 ? (i + 1) % filteredCommands.length : 0));
+     } else if (e.key === 'ArrowUp') {
+       e.preventDefault();
+       setPaletteIndex((i) => (filteredCommands.length > 0 ? (i - 1 + filteredCommands.length) % filteredCommands.length : 0));
+     } else if (e.key === 'Enter' && filteredCommands.length > 0) {
+       e.preventDefault();
+       const chosen = filteredCommands[Math.min(paletteIndex, filteredCommands.length - 1)];
+       if (chosen) runCommand(chosen);
+     }
+   };
+   window.addEventListener('keydown', onKey);
+   return () => window.removeEventListener('keydown', onKey);
+ }, [commandPaletteOpen, filteredCommands, paletteIndex]);
 
   const isMac = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
 
@@ -142,8 +202,7 @@ export function DesktopTopBar() {
       ]}
     >
       {/* Left: Global Search Bar (with Command+K hint) */}
-      <Pressable
-        onPress={() => setCommandPaletteOpen(true)}
+      <View
         style={[
           styles.searchBar,
           {
@@ -167,7 +226,10 @@ export function DesktopTopBar() {
             },
           ]}
         />
-        <View
+        <Pressable
+          onPress={() => setCommandPaletteOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Open quick navigation palette"
           style={[
             styles.shortcutBadge,
             {
@@ -178,8 +240,8 @@ export function DesktopTopBar() {
           <AppText variant="caption" style={{ fontSize: 10, color: isDark ? '#CBD5E1' : '#475569', fontWeight: 'bold' }}>
             {isMac ? '⌘K' : 'Ctrl K'}
           </AppText>
-        </View>
-      </Pressable>
+        </Pressable>
+      </View>
 
  {/* Right Controls */}
  <View style={styles.rightSection}>
@@ -396,6 +458,14 @@ export function DesktopTopBar() {
  placeholderTextColor={isDark ? '#64748B' : '#94A3B8'}
  value={searchQuery}
  onChangeText={setSearchQuery}
+ onSubmitEditing={() => {
+   if (filteredCommands.length > 0) {
+     runCommand(filteredCommands[Math.min(paletteIndex, filteredCommands.length - 1)]);
+   } else if (searchQuery.trim()) {
+     setCommandPaletteOpen(false);
+     handleSearchSubmit();
+   }
+ }}
  autoFocus
  style={{ flex: 1, fontSize: 15, color: isDark ? '#F8FAFC' : '#0F172A', outlineStyle: 'none' as any }}
  />
@@ -409,20 +479,14 @@ export function DesktopTopBar() {
  <AppText variant="caption" tone="secondary" weight="bold" style={{ paddingHorizontal: 12, paddingVertical: 6, textTransform: 'uppercase', fontSize: 10 }}>
  Quick Navigation & Hubs
  </AppText>
- {filteredCommands.map((cmd) => (
+ {filteredCommands.map((cmd, idx) => (
  <Pressable
  key={cmd.id}
- onPress={() => {
-                  setCommandPaletteOpen(false);
-                  const targetHref = cmd.id === 'feed'
-                    ? getFeedRoute(user?.role)
-                    : (role === 'student' ? cmd.href : cmd.href.replace('/(student)/', `/(${role})/`));
-                  router.push(targetHref as any);
-                }}
+ onPress={() => runCommand(cmd)}
  style={({ hovered }: any) => [
  styles.paletteItem,
  {
- backgroundColor: hovered
+ backgroundColor: hovered || idx === paletteIndex
  ? isDark ? 'rgba(255, 255, 255, 0.08)' : '#F1F5F9'
  : 'transparent',
  },

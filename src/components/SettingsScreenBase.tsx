@@ -17,6 +17,9 @@ import { Badge } from './Badge';
 import { ChangeWorkspaceScopeModal } from './ChangeWorkspaceScopeModal';
 import { AppTutorialModal } from './AppTutorialModal';
 import { ChangeEmailModal } from './ChangeEmailModal';
+import { TurnstileWidget, TurnstileWidgetRef } from './TurnstileWidget';
+import { captchaRequired } from '@/utils/captcha';
+import { roleRequiresMfa } from '@/auth/mfaPolicy';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useAuth } from '@/auth/AuthContext';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -320,6 +323,8 @@ export function SettingsScreen() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [deletePassword, setDeletePassword] = useState('');
+  const [deleteCaptchaToken, setDeleteCaptchaToken] = useState<string | null>(null);
+  const deleteTurnstileRef = React.useRef<TurnstileWidgetRef>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deactivatingAccount, setDeactivatingAccount] = useState(false);
@@ -472,6 +477,8 @@ export function SettingsScreen() {
       setMfaSecret(result.secret);
     } catch (err: any) {
       haptics.error();
+      deleteTurnstileRef.current?.reset();
+      setDeleteCaptchaToken(null);
       toast.error(err?.message || 'Could not start two-factor authentication setup.');
     } finally {
       setMfaEnrolling(false);
@@ -495,6 +502,8 @@ export function SettingsScreen() {
       await refreshMfaStatus();
     } catch (err: any) {
       haptics.error();
+      deleteTurnstileRef.current?.reset();
+      setDeleteCaptchaToken(null);
       setMfaError(err?.message || 'Invalid code. Please try again.');
     } finally {
       setMfaConfirming(false);
@@ -506,8 +515,18 @@ export function SettingsScreen() {
     resetMfaEnrollmentFlow();
   }
 
+  const effectiveRoleForMfa = user?.actualRole || user?.role;
+  const mfaMandatory = effectiveRoleForMfa ? roleRequiresMfa(effectiveRoleForMfa) : false;
+
   function handleTurnOffMfa() {
     if (!mfaFactorId) return;
+    if (mfaMandatory) {
+      Alert.alert(
+        'Two-Factor Authentication Required',
+        'Two-Factor Authentication is mandatory for administrator and staff accounts and cannot be turned off.',
+      );
+      return;
+    }
     Alert.alert(
       'Turn Off Two-Factor Authentication?',
       'This reduces the security of your account. You will only need your password to sign in afterward.',
@@ -575,6 +594,8 @@ export function SettingsScreen() {
       toast.success('Your data export is ready.');
     } catch (err: any) {
       haptics.error();
+      deleteTurnstileRef.current?.reset();
+      setDeleteCaptchaToken(null);
       toast.error(err?.message || 'Could not export your data. Please try again.');
     } finally {
       setExportingData(false);
@@ -585,6 +606,7 @@ export function SettingsScreen() {
     haptics.light();
     setDeleteConfirmText('');
     setDeletePassword('');
+    setDeleteCaptchaToken(null);
     setDeleteError(null);
     setDeleteModalOpen(true);
   }
@@ -660,8 +682,9 @@ export function SettingsScreen() {
     haptics.medium();
     try {
       // The server re-checks the password (reauth_required) before it deletes anything.
-      await deleteMyAccount(deletePassword);
+      await deleteMyAccount(deletePassword, deleteCaptchaToken || undefined);
       setDeletePassword('');
+      setDeleteCaptchaToken(null);
       setDeleteModalOpen(false);
       try {
         await logout();
@@ -670,6 +693,8 @@ export function SettingsScreen() {
       router.replace('/(auth)/login');
     } catch (err: any) {
       haptics.error();
+      deleteTurnstileRef.current?.reset();
+      setDeleteCaptchaToken(null);
       const message = err?.message || 'Could not delete your account. Please try again.';
       setDeleteError(message);
       toast.error(message);
@@ -938,6 +963,8 @@ export function SettingsScreen() {
       toast.success('Your CV has been saved. It will be offered by default on every job application.');
     } catch (err: any) {
       haptics.error();
+      deleteTurnstileRef.current?.reset();
+      setDeleteCaptchaToken(null);
       toast.error(err?.message || 'Could not upload your résumé. Please try again.');
     } finally {
       setUploadingResume(false);
@@ -1775,7 +1802,7 @@ export function SettingsScreen() {
                           handleTurnOffMfa();
                         }
                       }}
-                      disabled={mfaChecking || mfaEnrolling || mfaDisabling}
+                      disabled={mfaChecking || mfaEnrolling || mfaDisabling || (mfaMandatory && Boolean(mfaFactorId && !mfaPendingFactorId))}
                       trackColor={{ false: colors.divider, true: colors.brandPrimary }}
                     />
                   </View>
@@ -1797,16 +1824,18 @@ export function SettingsScreen() {
                         }}
                       >
                         <Ionicons name="shield-checkmark" size={18} color={colors.success} />
-                        <AppText weight="bold" variant="bodySmall" style={{ color: colors.success }}>
-                          Two-Step Authentication is active
+                        <AppText weight="bold" variant="bodySmall" style={{ color: colors.success, flex: 1 }}>
+                          {mfaMandatory ? 'Two-Step Authentication is active (required for your role)' : 'Two-Step Authentication is active'}
                         </AppText>
                       </View>
-                      <AppButton
-                        label={mfaDisabling ? 'Turning off…' : 'Turn Off Two-Step Authentication'}
-                        variant="secondary"
-                        onPress={handleTurnOffMfa}
-                        loading={mfaDisabling}
-                      />
+                      {!mfaMandatory ? (
+                        <AppButton
+                          label={mfaDisabling ? 'Turning off…' : 'Turn Off Two-Step Authentication'}
+                          variant="secondary"
+                          onPress={handleTurnOffMfa}
+                          loading={mfaDisabling}
+                        />
+                      ) : null}
                     </View>
                   ) : mfaPendingFactorId && mfaSecret ? (
                     <View style={{ gap: spacing.sm }}>
@@ -2387,6 +2416,13 @@ export function SettingsScreen() {
               placeholder="Your password"
               editable={!deletingAccount}
             />
+            {captchaRequired() ? (
+              <TurnstileWidget
+                ref={deleteTurnstileRef}
+                onVerify={setDeleteCaptchaToken}
+                onExpire={() => setDeleteCaptchaToken(null)}
+              />
+            ) : null}
             {deleteError ? (
               <AppText style={{ color: colors.critical, fontSize: 12, lineHeight: 16 }}>{deleteError}</AppText>
             ) : null}

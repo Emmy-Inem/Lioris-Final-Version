@@ -23,7 +23,7 @@ interface ApplyForVerificationModalProps {
     documentReference?: string;
     documentPhotoUri?: string | null;
     photoBlob?: Blob;
-  }) => void;
+  }) => void | Promise<void>;
   defaultInstitution?: string;
 }
 
@@ -38,6 +38,7 @@ export function ApplyForVerificationModal({ visible, onClose, onSubmit, defaultI
   const [documentReference, setDocumentReference] = useState('');
   const [documentPhotoUri, setDocumentPhotoUri] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const opacity = useSharedValue(0);
   const scale = useSharedValue(0.92);
 
@@ -112,28 +113,38 @@ export function ApplyForVerificationModal({ visible, onClose, onSubmit, defaultI
       haptics.error();
       return;
     }
-    haptics.success();
-    let photoBlob: Blob | undefined;
-    if (documentPhotoUri) {
-      try {
-        const res = await fetch(documentPhotoUri);
-        photoBlob = await res.blob();
-      } catch {
-        // pass
-      }
-    }
-    onSubmit({
-      institutionClaimed: institutionClaimed.trim(),
-      documentType,
-      documentReference: documentReference.trim() || undefined,
-      documentPhotoUri,
-      photoBlob,
-    });
-    onClose();
-    setDocumentPhotoUri(null);
-    setInstitutionClaimed(defaultInstitution || '');
-    setDocumentReference('');
+    if (submitting) return;
+    setSubmitting(true);
     setErrorMessage(null);
+    try {
+      let photoBlob: Blob | undefined;
+      if (documentPhotoUri) {
+        try {
+          const res = await fetch(documentPhotoUri);
+          photoBlob = await res.blob();
+        } catch {
+          // pass
+        }
+      }
+      await onSubmit({
+        institutionClaimed: institutionClaimed.trim(),
+        documentType,
+        documentReference: documentReference.trim() || undefined,
+        documentPhotoUri,
+        photoBlob,
+      });
+      haptics.success();
+      onClose();
+      setDocumentPhotoUri(null);
+      setInstitutionClaimed(defaultInstitution || '');
+      setDocumentReference('');
+      setErrorMessage(null);
+    } catch (err: any) {
+      haptics.error();
+      setErrorMessage(err?.message || 'Could not submit verification request. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -272,8 +283,8 @@ export function ApplyForVerificationModal({ visible, onClose, onSubmit, defaultI
           </ScrollView>
 
           <View style={{ flexDirection: 'row', gap: spacing.sm, justifyContent: 'flex-end', paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border }}>
-            <AppButton label="Cancel" variant="ghost" onPress={onClose} />
-            <AppButton label="Submit for review" onPress={handleSubmit} />
+            <AppButton label="Cancel" variant="ghost" onPress={onClose} disabled={submitting} />
+            <AppButton label="Submit for review" onPress={handleSubmit} loading={submitting} disabled={submitting} />
           </View>
         </Animated.View>
       </KeyboardAvoidingView>

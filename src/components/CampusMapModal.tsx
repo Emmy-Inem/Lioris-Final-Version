@@ -90,6 +90,12 @@ export function CampusMapModal({
   const isEnabled = isFeatureEnabled('campus_map');
 
   useEffect(() => {
+    if (visible && initialLandmarkName) {
+      setQuery(initialLandmarkName);
+    }
+  }, [visible, initialLandmarkName]);
+
+  useEffect(() => {
     if (targetCampus) {
       setActiveCampus(targetCampus);
       const local = getCampusLandmarks(targetCampus);
@@ -210,7 +216,6 @@ export function CampusMapModal({
                           setLandmarks(local);
                           setSelectedLandmark(local[0]);
                         }
-                        loadAmenities(cCode);
                       }}
                       style={[
                         styles.campusPill,

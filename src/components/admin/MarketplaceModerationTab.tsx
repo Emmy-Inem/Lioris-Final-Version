@@ -66,7 +66,7 @@ export function MarketplaceModerationTab() {
   async function removeCore(listing: MarketplaceListing) {
     await deleteListing(listing.id);
     recordAuditLogEntry({
-      action: 'event_purged',
+      action: 'item_moderated',
       summary: `Removed marketplace listing: "${listing.title}" by ${listing.sellerName}`,
       targetType: 'marketplace_listing',
       targetId: listing.id,

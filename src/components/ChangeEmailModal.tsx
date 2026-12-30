@@ -11,6 +11,8 @@ import { confirmEmailChange, requestEmailChange, resendEmailChangeCode } from '@
 import { getFriendlyErrorMessage } from '@/utils/errors';
 import { isValidEmailFormat } from '@/utils/validation';
 import { haptics } from '@/utils/haptics';
+import { TurnstileWidget, TurnstileWidgetRef } from './TurnstileWidget';
+import { captchaRequired } from '@/utils/captcha';
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -35,6 +37,8 @@ export function ChangeEmailModal({ visible, onClose, currentEmail }: ChangeEmail
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const turnstileRef = React.useRef<TurnstileWidgetRef>(null);
 
   useEffect(() => {
     if (!visible) {
@@ -44,6 +48,7 @@ export function ChangeEmailModal({ visible, onClose, currentEmail }: ChangeEmail
       setError(null);
       setBusy(false);
       setCooldown(0);
+      setCaptchaToken(null);
     }
   }, [visible]);
 
@@ -93,10 +98,14 @@ export function ChangeEmailModal({ visible, onClose, currentEmail }: ChangeEmail
     if (cooldown > 0) return;
     setError(null);
     try {
-      await resendEmailChangeCode(newEmail);
+      await resendEmailChangeCode(newEmail, captchaToken || undefined);
+      setCaptchaToken(null);
+      turnstileRef.current?.reset();
       setCooldown(RESEND_COOLDOWN_SECONDS);
       toast.success('A new code is on its way.');
     } catch (err) {
+      setCaptchaToken(null);
+      turnstileRef.current?.reset();
       setError(getFriendlyErrorMessage(err, 'We could not send the code right now.'));
     }
   }
@@ -179,6 +188,9 @@ export function ChangeEmailModal({ visible, onClose, currentEmail }: ChangeEmail
                 maxLength={6}
                 placeholder="123456"
               />
+              {captchaRequired() ? (
+                <TurnstileWidget ref={turnstileRef} onVerify={setCaptchaToken} onExpire={() => setCaptchaToken(null)} />
+              ) : null}
               <Pressable onPress={handleResend} disabled={cooldown > 0} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
                 <AppText variant="caption" tone={cooldown > 0 ? 'secondary' : 'brand'} weight="semiBold">
                   {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}

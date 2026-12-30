@@ -259,12 +259,14 @@ export function EventDoorDesk({
     if (Platform.OS === 'web') {
       if (typeof document === 'undefined') return;
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+      const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
+      link.href = blobUrl;
       link.download = filename;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
       return;
     }
 

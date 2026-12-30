@@ -60,7 +60,7 @@ const IMAGE_MIMES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'imag
 
 const BUCKET_ALLOWED_MIMES: Record<Bucket, string[]> = {
  avatars: IMAGE_MIMES,
- 'campus-media': ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime'],
+ 'campus-media': [...IMAGE_MIMES, 'video/mp4', 'video/quicktime'],
  resources: [
  ...IMAGE_MIMES,
  'application/pdf',
@@ -173,8 +173,12 @@ export async function uploadMediaFile(
 
  // Resolve and validate the mime type against this bucket's allow-list.
  let mimeType = (blob.type || '').toLowerCase().split(';')[0].trim();
- if (!mimeType && typeof fileUriOrBlob === 'string') {
- mimeType = mimeFromUri(fileUriOrBlob) ?? '';
+ if (!mimeType || mimeType === 'application/octet-stream') {
+   const inferred =
+     (typeof fileUriOrBlob === 'string' ? mimeFromUri(fileUriOrBlob) : undefined) ||
+     (customFileName ? mimeFromUri(customFileName) : undefined) ||
+     (typeof (blob as File)?.name === 'string' ? mimeFromUri((blob as File).name) : undefined);
+   if (inferred) mimeType = inferred;
  }
  if (!mimeType || !BUCKET_ALLOWED_MIMES[bucket].includes(mimeType)) {
  throw new Error(`This file type is not allowed for ${bucket} uploads.`);

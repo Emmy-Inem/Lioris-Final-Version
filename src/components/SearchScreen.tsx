@@ -75,6 +75,11 @@ export function SearchScreen() {
   // params.category for the same "seed from the param, don't keep resyncing" convention).
   const params = useLocalSearchParams<{ q?: string }>();
   const [query, setQuery] = useState(params.q ?? '');
+  React.useEffect(() => {
+    if (typeof params.q === 'string') {
+      setQuery(params.q);
+    }
+  }, [params.q]);
   const [selectedTab, setTab] = useState<SearchTab>('posts');
   // Super admins can search across every university; null = all schools.
   const [school, setSchool] = useState<string | null>(null);

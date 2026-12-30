@@ -1,6 +1,7 @@
 import { sendMessage } from './messaging';
 import { createNotification } from './notifications';
 import { isUserBlocked } from './connections';
+import { buildCallRoomName, SCOPED_WEBRTC_ROOM_RE } from '../utils/webrtcRoom';
 
 export interface CallDetails {
   callType: 'voice' | 'video';
@@ -12,12 +13,8 @@ export interface CallDetails {
 /** Marks a chat message as a courtesy "call declined" follow-up (see IncomingCallListener). */
 export const CALL_DECLINED_MARKER = '[CALL_DECLINED]';
 
-/**
- * Generates a clean, deterministic room name for a given conversation or meeting.
- */
-export function getCallRoomName(conversationId: string): string {
-  const clean = conversationId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 16);
-  return `lioris-ui-${clean || 'campus-room'}`;
+export function getCallRoomName(conversationId: string, scope: 'dm' | 'channel' | 'mentorship' = 'dm'): string {
+  return buildCallRoomName(conversationId, scope);
 }
 
 /**
@@ -102,18 +99,24 @@ export function isCallMessage(content: string): boolean {
 /**
  * Parses call details from a call message content.
  */
-export function extractCallDetails(content: string): CallDetails | null {
+export function extractCallDetails(content: string, fallbackConversationId?: string): CallDetails | null {
   if (!isCallMessage(content)) return null;
 
   const isVoice = content.includes('Voice') || content.includes('📞');
   const callType: 'voice' | 'video' = isVoice ? 'voice' : 'video';
 
   const roomMatch = content.match(/Room:\s*([^\s\n]+)/);
-  let roomName = roomMatch ? roomMatch[1] : '';
+  let roomName = roomMatch ? roomMatch[1].trim() : '';
 
-  // Message text is attacker-controlled: only accept a plain room slug.
-  if (roomName && !/^[A-Za-z0-9_-]{1,64}$/.test(roomName)) roomName = '';
-  if (!roomName) roomName = 'campus-call';
+  // Message text is attacker-controlled: accept only scoped UUID rooms (dm|channel|mentorship:<uuid>)
+  // or fall back to the active conversation's scoped room name.
+  if (SCOPED_WEBRTC_ROOM_RE.test(roomName)) {
+    roomName = roomName.toLowerCase();
+  } else if (fallbackConversationId) {
+    roomName = getCallRoomName(fallbackConversationId);
+  } else if (!/^[A-Za-z0-9_-]{1,64}$/.test(roomName)) {
+    roomName = 'campus-call';
+  }
 
   return {
     callType,

@@ -235,6 +235,9 @@ export const PostCard = React.memo(function PostCard({ post, canModerateCommunit
 
  // Poll state
  const [poll, setPoll] = useState(post.poll);
+ useEffect(() => {
+   setPoll(post.poll);
+ }, [post.poll]);
  const pollClosed = isPollClosed(poll);
 
  // Report state
@@ -249,7 +252,6 @@ export const PostCard = React.memo(function PostCard({ post, canModerateCommunit
      (post.authorId === user.id ||
        post.authorId === 'student-me' ||
        post.authorId === 'me' ||
-       (user.fullName && post.authorName.toLowerCase() === user.fullName.toLowerCase()) ||
        post.authorName === 'You'),
  );
  const isPlatformModerator = user?.role === 'admin' || user?.role === 'staff';
@@ -272,7 +274,18 @@ export const PostCard = React.memo(function PostCard({ post, canModerateCommunit
  if (!old) return old;
  const fix = (p: any) => (p?.id === post.id ? { ...p, ...patch } : p);
  if (Array.isArray(old)) return old.map(fix);
- if (old.pages) return { ...old, pages: old.pages.map((page: any) => (Array.isArray(page) ? page.map(fix) : page)) };
+ if (old.pages) {
+   return {
+     ...old,
+     pages: old.pages.map((page: any) =>
+       Array.isArray(page)
+         ? page.map(fix)
+         : page?.posts && Array.isArray(page.posts)
+         ? { ...page, posts: page.posts.map(fix) }
+         : page
+     ),
+   };
+ }
  return old;
  });
  queryClient.setQueryData(['post', post.id], (old: any) => (old && old.id === post.id ? { ...old, ...patch } : old));
@@ -345,6 +358,8 @@ export const PostCard = React.memo(function PostCard({ post, canModerateCommunit
             pages: old.pages.map((page: any) =>
               Array.isArray(page)
                 ? page.map((p: any) => (p.id === post.id ? { ...p, isBookmarkedByMe: next } : p))
+                : page?.posts && Array.isArray(page.posts)
+                ? { ...page, posts: page.posts.map((p: any) => (p.id === post.id ? { ...p, isBookmarkedByMe: next } : p)) }
                 : page
             ),
           };

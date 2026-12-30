@@ -25,6 +25,8 @@ import { VerificationRequiredGate } from './VerificationRequiredGate';
 import { ApplyForVerificationModal } from './ApplyForVerificationModal';
 import { ErrorStateView } from './ErrorStateView';
 import { queryErrorMode } from '@/utils/queryError';
+import { UNREAD_COUNTS_KEY } from '@/api/unreadCounts';
+import { getFriendlyErrorMessage } from '@/utils/errors';
 
 export function MessagesListScreen() {
   const { colors, spacing, radius, isDark } = useTheme();
@@ -87,18 +89,27 @@ export function MessagesListScreen() {
   const conversationsErrorMode = queryErrorMode({ isError: conversationsFailed, data: conversations });
 
   async function handleArchive(id: string) {
-    await archiveConversation(id);
-    queryClient.invalidateQueries({ queryKey: ['conversations'] });
+    try {
+      await archiveConversation(id);
+      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+      queryClient.invalidateQueries({ queryKey: UNREAD_COUNTS_KEY });
+    } catch (err: any) {
+      toast.error(getFriendlyErrorMessage(err, 'Could not archive conversation.'));
+    }
   }
 
-  async function handleStartNewChat(user: UserToMessage) {
+  async function handleStartNewChat(targetUser: UserToMessage) {
     setNewChatModalOpen(false);
-    const conv = await getOrCreateConversationWithUser(user.id, user.fullName, user.avatarUrl);
-    await queryClient.invalidateQueries({ queryKey: ['conversations'] });
-    if (isDesktop) {
-      setSelectedConversationId(conv.id);
-    } else {
-      router.push(`/${roleGroup}/messages/${conv.id}` as any);
+    try {
+      const conv = await getOrCreateConversationWithUser(targetUser.id, targetUser.fullName, targetUser.avatarUrl);
+      await queryClient.invalidateQueries({ queryKey: ['conversations'] });
+      if (isDesktop) {
+        setSelectedConversationId(conv.id);
+      } else {
+        router.push(`/${roleGroup}/messages/${conv.id}` as any);
+      }
+    } catch (err: any) {
+      toast.error(getFriendlyErrorMessage(err, 'Could not start a conversation with this member.'));
     }
   }
 

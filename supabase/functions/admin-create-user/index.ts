@@ -41,6 +41,7 @@ Deno.serve(async (req: Request) => {
   if (preflight) return preflight;
   if (req.method !== 'POST') return jsonResponse(req, { error: 'method_not_allowed', message: 'Method not allowed' }, 405);
 
+  try {
   const admin = createServiceClient();
   if (!admin) {
     console.error('[admin-create-user] Missing required environment secrets.');
@@ -210,4 +211,8 @@ Deno.serve(async (req: Request) => {
       : { userId, inviteSent: true },
     200,
   );
+  } catch (err) {
+    console.error('[admin-create-user] Unexpected error:', err instanceof Error ? err.message : 'unknown');
+    return jsonResponse(req, { error: 'server_error', message: 'The account could not be created right now. Please try again.' }, 500);
+  }
 });

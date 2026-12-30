@@ -26,12 +26,27 @@ export async function pickResume(): Promise<PickedResume | null> {
       input.accept = '.pdf,.doc,.docx';
       input.style.display = 'none';
       document.body.appendChild(input);
+
+      let settled = false;
+      const finish = (value: PickedResume | null) => {
+        if (settled) return;
+        settled = true;
+        window.removeEventListener('focus', onWindowFocus);
+        if (input.parentNode) input.parentNode.removeChild(input);
+        resolve(value);
+      };
+      const onWindowFocus = () => {
+        setTimeout(() => {
+          if (!settled && (!input.files || input.files.length === 0)) finish(null);
+        }, 300);
+      };
+
       input.onchange = (e: Event) => {
         const file = (e.target as HTMLInputElement).files?.[0];
-        document.body.removeChild(input);
-        resolve(file ? { name: file.name, source: file } : null);
+        finish(file ? { name: file.name, source: file } : null);
       };
-      // No native "cancel" event on <input type=file>; the caller's modal stays open, which is fine.
+      input.addEventListener('cancel', () => finish(null));
+      window.addEventListener('focus', onWindowFocus, { once: true });
       input.click();
     });
   }

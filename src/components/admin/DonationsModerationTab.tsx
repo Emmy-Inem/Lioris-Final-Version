@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Platform, Pressable, View } from 'react-native';
+import { Alert, Modal, Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SolidCard } from '@/components/SolidCard';
@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { ErrorStateView } from '@/components/ErrorStateView';
 import { queryErrorMode } from '@/utils/queryError';
 import { useTheme } from '@/theme/ThemeProvider';
+import { MFA_REQUIRED_CODE, verifyMfaCode } from '@/api/auth';
 import {
   GivingCampaign,
   getCampaignClickCount,
@@ -38,7 +39,15 @@ function ClickCount({ campaignId }: { campaignId: string }) {
   );
 }
 
-function TotalEditor({ campaign, onSaved }: { campaign: GivingCampaign; onSaved: () => void }) {
+function TotalEditor({
+  campaign,
+  onSaved,
+  onRequireMfa,
+}: {
+  campaign: GivingCampaign;
+  onSaved: () => void;
+  onRequireMfa: (title: string, retry: () => Promise<void>) => void;
+}) {
   const { spacing } = useTheme();
   // Start from what the organiser reported when nothing has been confirmed yet - the admin is expected
   // to verify it against the organiser's own giving platform before saving.
@@ -53,6 +62,10 @@ function TotalEditor({ campaign, onSaved }: { campaign: GivingCampaign; onSaved:
       await updateGivingCampaignTotal(campaign.id, num);
       onSaved();
     } catch (err: any) {
+      if (err?.code === MFA_REQUIRED_CODE) {
+        onRequireMfa('Verify to Update Campaign Total', save);
+        return;
+      }
       Alert.alert('Could not update total', err?.message || 'Please try again.');
     } finally {
       setSaving(false);
@@ -70,12 +83,48 @@ function TotalEditor({ campaign, onSaved }: { campaign: GivingCampaign; onSaved:
 }
 
 export function DonationsModerationTab() {
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, radius } = useTheme();
   const queryClient = useQueryClient();
   const [section, setSection] = useState<'pending' | 'approved'>('pending');
   const [actingId, setActingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkProcessing, setBulkProcessing] = useState(false);
+  const [mfaPrompt, setMfaPrompt] = useState<{ title: string; retry: () => Promise<void> } | null>(null);
+  const [mfaCode, setMfaCode] = useState('');
+  const [mfaError, setMfaError] = useState<string | null>(null);
+  const [mfaChecking, setMfaChecking] = useState(false);
+  const [rejectModal, setRejectModal] = useState<{ title: string; onSubmit: (reason: string) => Promise<void> } | null>(null);
+  const [rejectReason, setRejectReason] = useState('The giving link does not look legitimate.');
+
+  function promptForMfa(title: string, retry: () => Promise<void>) {
+    setMfaCode('');
+    setMfaError(null);
+    setMfaPrompt({ title, retry });
+  }
+
+  async function submitMfaCode() {
+    if (!mfaPrompt || mfaChecking) return;
+    setMfaChecking(true);
+    setMfaError(null);
+    try {
+      await verifyMfaCode(mfaCode);
+    } catch (err: any) {
+      haptics.error();
+      const message: string = err?.message || 'That code was not accepted. Please try again.';
+      setMfaError(
+        /not set up/i.test(message)
+          ? 'This action needs two-factor authentication, but it is not turned on for your account. Turn it on in Settings → Security, then try again.'
+          : message,
+      );
+      setMfaChecking(false);
+      return;
+    }
+    const retry = mfaPrompt.retry;
+    setMfaPrompt(null);
+    setMfaCode('');
+    setMfaChecking(false);
+    await retry();
+  }
 
   const pendingQuery = useQuery({
     queryKey: ['giving-campaigns', 'admin-pending'],
@@ -106,6 +155,10 @@ export function DonationsModerationTab() {
       refreshAll();
       Alert.alert('Campaign Approved', `"${c.title}" is now visible to alumni.`);
     } catch (err: any) {
+      if (err?.code === MFA_REQUIRED_CODE) {
+        promptForMfa('Verify to Approve Campaign', () => handleApprove(c));
+        return;
+      }
       Alert.alert('Could not approve', err?.message || 'Please try again.');
     } finally {
       setActingId(null);
@@ -125,34 +178,20 @@ export function DonationsModerationTab() {
         refreshAll();
         Alert.alert('Campaign Rejected', 'The creator will see this was declined.');
       } catch (err: any) {
+        if (err?.code === MFA_REQUIRED_CODE) {
+          promptForMfa('Verify to Reject Campaign', () => doReject(reason));
+          return;
+        }
         Alert.alert('Could not reject', err?.message || 'Please try again.');
       } finally {
         setActingId(null);
       }
     };
-    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.prompt === 'function') {
-      const reason = window.prompt(`Provide a reason for declining "${c.title}":`, 'The giving link does not look legitimate.');
-      if (reason === null) return;
-      void doReject(reason.trim() || 'Did not meet campaign standards.');
-      return;
-    }
-    if (Alert.prompt) {
-      Alert.prompt(
-        'Reject Campaign',
-        `Provide a reason for declining "${c.title}":`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Reject', style: 'destructive', onPress: (reason?: string) => doReject(reason) },
-        ],
-        'plain-text',
-        'The giving link does not look legitimate.',
-      );
-    } else {
-      Alert.alert('Reject Campaign?', `Decline "${c.title}"?`, [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Reject', style: 'destructive', onPress: () => doReject('Did not meet campaign standards.') },
-      ]);
-    }
+    setRejectReason('The giving link does not look legitimate.');
+    setRejectModal({
+      title: `Reject "${c.title}"`,
+      onSubmit: (reason) => doReject(reason),
+    });
   }
 
   const activeQuery = section === 'pending' ? pendingQuery : approvedQuery;
@@ -195,7 +234,12 @@ export function DonationsModerationTab() {
       try {
         await reviewGivingCampaign(campaign.id, 'approve');
         succeeded += 1;
-      } catch {
+      } catch (err: any) {
+        if (err?.code === MFA_REQUIRED_CODE) {
+          setBulkProcessing(false);
+          promptForMfa('Verify to Approve Campaigns', handleBulkApprove);
+          return;
+        }
         failed += 1;
       }
     }
@@ -223,7 +267,12 @@ export function DonationsModerationTab() {
         try {
           await reviewGivingCampaign(campaign.id, 'reject', reason);
           succeeded += 1;
-        } catch {
+        } catch (err: any) {
+          if (err?.code === MFA_REQUIRED_CODE) {
+            setBulkProcessing(false);
+            promptForMfa('Verify to Reject Campaigns', () => doReject(reason));
+            return;
+          }
           failed += 1;
         }
       }
@@ -234,29 +283,11 @@ export function DonationsModerationTab() {
       else haptics.success();
       Alert.alert('Bulk Reject Complete', failed > 0 ? `${succeeded} rejected, ${failed} failed. Retry the failed ones individually.` : `${succeeded} campaign${succeeded === 1 ? '' : 's'} rejected.`);
     };
-    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.prompt === 'function') {
-      const reason = window.prompt(`Provide a reason for declining ${targets.length} campaign${targets.length === 1 ? '' : 's'}:`, 'The giving link does not look legitimate.');
-      if (reason === null) return;
-      void doReject(reason.trim() || 'Did not meet campaign standards.');
-      return;
-    }
-    if (Alert.prompt) {
-      Alert.prompt(
-        'Reject Campaigns',
-        `Provide a reason for declining ${targets.length} campaign${targets.length === 1 ? '' : 's'}:`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Reject', style: 'destructive', onPress: (reason?: string) => doReject(reason) },
-        ],
-        'plain-text',
-        'The giving link does not look legitimate.',
-      );
-    } else {
-      Alert.alert('Reject Campaigns?', `Decline ${targets.length} campaign${targets.length === 1 ? '' : 's'}?`, [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Reject', style: 'destructive', onPress: () => doReject('Did not meet campaign standards.') },
-      ]);
-    }
+    setRejectReason('The giving link does not look legitimate.');
+    setRejectModal({
+      title: `Reject ${targets.length} Campaign${targets.length === 1 ? '' : 's'}`,
+      onSubmit: (reason) => doReject(reason),
+    });
   }
 
   return (
@@ -367,7 +398,7 @@ export function DonationsModerationTab() {
               </View>
             </View>
           ) : (
-            <TotalEditor campaign={c} onSaved={refreshAll} />
+            <TotalEditor campaign={c} onSaved={refreshAll} onRequireMfa={promptForMfa} />
           )}
         </SolidCard>
       ))}
@@ -381,6 +412,94 @@ export function DonationsModerationTab() {
           description={section === 'pending' ? 'New alumni giving campaigns will appear here.' : 'Approved campaigns will appear here.'}
         />
       ) : null}
+
+      {/* Rejection Reason Modal */}
+      <Modal visible={!!rejectModal} transparent animationType="fade" onRequestClose={() => setRejectModal(null)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: spacing.lg }}>
+          <View
+            style={{
+              width: '100%',
+              maxWidth: 440,
+              backgroundColor: colors.surface,
+              borderRadius: radius.xl,
+              borderWidth: 1,
+              borderColor: colors.border,
+              padding: spacing.lg,
+              gap: spacing.md,
+            }}
+          >
+            <AppText variant="h3" weight="bold">{rejectModal?.title}</AppText>
+            <AppTextField
+              label="Reason for declining"
+              value={rejectReason}
+              onChangeText={setRejectReason}
+              placeholder="Explain why this campaign cannot be approved"
+              multiline
+              numberOfLines={3}
+            />
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              <View style={{ flex: 1 }}>
+                <AppButton label="Cancel" variant="secondary" onPress={() => setRejectModal(null)} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <AppButton
+                  label="Reject"
+                  disabled={rejectReason.trim().length < 5}
+                  onPress={async () => {
+                    const handler = rejectModal?.onSubmit;
+                    const cleanReason = rejectReason.trim();
+                    setRejectModal(null);
+                    if (handler) await handler(cleanReason);
+                  }}
+                />
+              </View>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* MFA Step-Up Modal */}
+      <Modal visible={!!mfaPrompt} transparent animationType="fade" onRequestClose={() => !mfaChecking && setMfaPrompt(null)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: spacing.lg }}>
+          <View
+            style={{
+              width: '100%',
+              maxWidth: 420,
+              backgroundColor: colors.surface,
+              borderRadius: radius.xl,
+              borderWidth: 1,
+              borderColor: colors.border,
+              padding: spacing.lg,
+              gap: spacing.md,
+            }}
+          >
+            <AppText variant="h3" weight="bold">{mfaPrompt?.title || 'Two-Factor Verification'}</AppText>
+            <AppText variant="bodySmall" tone="secondary">
+              Enter the 6-digit code from your authenticator app to confirm this admin action.
+            </AppText>
+            <AppTextField
+              label="6-Digit Authenticator Code"
+              value={mfaCode}
+              onChangeText={(t) => {
+                setMfaCode(t.replace(/\D/g, '').slice(0, 6));
+                if (mfaError) setMfaError(null);
+              }}
+              keyboardType="number-pad"
+              maxLength={6}
+              placeholder="123456"
+              error={mfaError ?? undefined}
+            />
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              <View style={{ flex: 1 }}>
+                <AppButton label="Cancel" variant="secondary" onPress={() => setMfaPrompt(null)} disabled={mfaChecking} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <AppButton label="Verify & Continue" onPress={submitMfaCode} loading={mfaChecking} disabled={mfaCode.length !== 6 || mfaChecking} />
+              </View>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }

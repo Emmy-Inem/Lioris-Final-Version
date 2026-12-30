@@ -15,6 +15,7 @@ import { isSuperAdminIdentity, resolveCampusReadScope } from '../utils/campusAcc
 import { getOwnProfileRow } from './profile';
 import { isPermissionRefusal, refusalMessage } from '../utils/permissionErrors';
 import { primeSignedUrls } from './signedUrls';
+import { uploadMediaFile } from './storage';
 import { pageMayHaveMore } from '../utils/pagination';
 import { extractMentionHandles } from '../utils/mentions';
 
@@ -1157,6 +1158,7 @@ export async function listPostComments(postId: string): Promise<PostComment[]> {
  createdAt: row.created_at,
  likesCount: row.likes_count || 0,
  isLikedByMe: likedCommentIds.has(row.id),
+ imageUrl: row.image_url || null,
  parentCommentId: row.parent_comment_id || null,
  }));
 
@@ -1202,13 +1204,32 @@ export async function createPostComment(
  throw new Error('You need to be signed in to comment.');
  }
 
- const { error } = await supabase.from('post_comments').insert({
- id: commentId,
- post_id: postId,
- author_id: authorId,
- content,
- parent_comment_id: parentCommentId || null,
- });
+ let persistedImageUrl: string | null = imageUrl || null;
+ if (persistedImageUrl && (/^(data:|blob:|file:|content:)/i.test(persistedImageUrl))) {
+   persistedImageUrl = await uploadMediaFile('campus-media', persistedImageUrl, 'comment_media');
+ }
+
+ const trimmedContent = content.trim();
+ const safeContent = trimmedContent || (persistedImageUrl ? '📷 Image' : '');
+
+ const insertPayload: Record<string, unknown> = {
+   id: commentId,
+   post_id: postId,
+   author_id: authorId,
+   content: safeContent,
+   parent_comment_id: parentCommentId || null,
+ };
+ if (persistedImageUrl) {
+   insertPayload.image_url = persistedImageUrl;
+ }
+
+ let { error } = await supabase.from('post_comments').insert(insertPayload);
+ // If the new image_url column has not been migrated on the live DB yet, retry without it rather than failing text replies.
+ if (error && persistedImageUrl && /image_url/i.test(error.message ?? '')) {
+   delete insertPayload.image_url;
+   const retry = await supabase.from('post_comments').insert(insertPayload);
+   error = retry.error;
+ }
 
  if (error) {
  console.warn('[Posts] Supabase comment insert error:', error.message);
@@ -1223,11 +1244,11 @@ export async function createPostComment(
  authorName,
  authorRole,
  authorDepartment: 'UI Verified',
- content,
+ content: safeContent,
  createdAt: new Date().toISOString(),
  likesCount: 0,
  isLikedByMe: false,
- imageUrl: imageUrl || null,
+ imageUrl: persistedImageUrl,
  parentCommentId: parentCommentId || null,
  };
  locallyCreatedComments[postId] = [...(locallyCreatedComments[postId] ?? []), created];
@@ -1311,20 +1332,22 @@ export async function toggleCommentLike(postId: string, commentId: string, liked
  : c
  );
 
- try {
  const { data: authData } = await supabase.auth.getUser();
  const userId = authData?.user?.id;
  if (userId) {
  if (liked) {
  const { error } = await supabase.from('post_comment_likes').insert({ comment_id: commentId, user_id: userId });
- if (error) console.warn('[Posts] Comment like persistence error:', error.message);
+ if (error && error.code !== '23505') {
+   console.warn('[Posts] Comment like persistence error:', error.message);
+   throw error;
+ }
  } else {
  const { error } = await supabase.from('post_comment_likes').delete().eq('comment_id', commentId).eq('user_id', userId);
- if (error) console.warn('[Posts] Comment unlike error:', error.message);
+ if (error) {
+   console.warn('[Posts] Comment unlike error:', error.message);
+   throw error;
  }
  }
- } catch (err) {
- console.warn('[Posts] Comment like error:', err);
  }
 }
 

@@ -5,6 +5,7 @@ import { Ionicons } from'@expo/vector-icons';
 import { useQuery, useQueryClient } from'@tanstack/react-query';
 import { SolidCard } from'@/components/SolidCard';
 import { AppText } from'@/components/AppText';
+import { AppTextField } from '@/components/AppTextField';
 import { Badge } from'@/components/Badge';
 import { AppButton } from'@/components/AppButton';
 import { EmptyState } from'@/components/EmptyState';
@@ -36,6 +37,8 @@ export function ApprovalsModerationTab({ scope = 'admin', campusCode }: Approval
  const [section, setSection] = useState<'resources' | 'credentials' | 'nodes'>('resources');
  const [actingId, setActingId] = useState<string | null>(null);
  const [previewResource, setPreviewResource] = useState<Resource | null>(null);
+ const [rejectVerificationId, setRejectVerificationId] = useState<string | null>(null);
+ const [rejectVerificationReason, setRejectVerificationReason] = useState('Provided document could not be verified.');
 
  const { data: allResourcesData, isLoading: loadingResources, isError: resourcesError, error: resourcesErrorObj, refetch: refetchResources } = useQuery({
  queryKey: ['resources', 'admin-approvals', isStaffScope ? campusCode ?? 'none' : 'all'],
@@ -105,27 +108,31 @@ export function ApprovalsModerationTab({ scope = 'admin', campusCode }: Approval
  }
  }
 
+ async function submitVerificationDecision(id: string, status: 'approved' | 'rejected', reason?: string) {
+   haptics.medium();
+   setActingId(id);
+   try {
+     await respondToVerificationRequest(id, status, reason ? { reason } : undefined);
+     queryClient.invalidateQueries({ queryKey: ['verification-requests'] });
+     queryClient.invalidateQueries({ queryKey: ['verifications', 'pending'] });
+     Alert.alert(
+       status === 'approved' ? 'Credential Verified' : 'Application Rejected',
+       `Verification request has been marked as ${status}.`,
+     );
+   } catch (err: any) {
+     Alert.alert('Update Failed', err?.message || 'Could not update verification status.');
+   } finally {
+     setActingId(null);
+   }
+ }
+
  async function handleVerificationResponse(id: string, status: 'approved' | 'rejected') {
- let reason: string | undefined;
- if (status === 'rejected' && Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.prompt === 'function') {
- const input = window.prompt('Provide a reason for declining this verification request:', 'Provided document could not be verified.');
- if (input === null) return;
- reason = input.trim() || 'Provided document could not be verified.';
- }
- haptics.medium();
- setActingId(id);
- try {
- await respondToVerificationRequest(id, status, reason ? { reason } : undefined);
- queryClient.invalidateQueries({ queryKey: ['verification-requests'] });
- Alert.alert(
- status === 'approved' ? 'Credential Verified' : 'Application Rejected',
- `Verification request has been marked as ${status}.`,
- );
- } catch (err: any) {
- Alert.alert('Update Failed', err?.message || 'Could not update verification status.');
- } finally {
- setActingId(null);
- }
+   if (status === 'rejected') {
+     setRejectVerificationReason('Provided document could not be verified.');
+     setRejectVerificationId(id);
+     return;
+   }
+   await submitVerificationDecision(id, status);
  }
 
  async function handleNodeResponse(id: string, status: 'approved' | 'rejected') {
@@ -488,6 +495,61 @@ export function ApprovalsModerationTab({ scope = 'admin', campusCode }: Approval
             />
           ) : null}
           <AppButton label="Close Preview" onPress={() => setPreviewResource(null)} />
+        </View>
+      </View>
+    </View>
+  </Modal>
+
+  {/* Verification Rejection Reason Modal (avoids blocking browser window.prompt) */}
+  <Modal
+    visible={!!rejectVerificationId}
+    transparent
+    animationType="fade"
+    onRequestClose={() => setRejectVerificationId(null)}
+  >
+    <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: spacing.lg }}>
+      <View
+        style={{
+          width: '100%',
+          maxWidth: 440,
+          backgroundColor: colors.surface,
+          borderRadius: radius.xl,
+          borderWidth: 1,
+          borderColor: colors.border,
+          padding: spacing.lg,
+          gap: spacing.md,
+        }}
+      >
+        <AppText variant="h3" weight="bold">Reject Verification Request</AppText>
+        <AppText variant="bodySmall" tone="secondary">
+          Enter a brief reason so the applicant knows what to correct and resubmit.
+        </AppText>
+        <AppTextField
+          label="Rejection Reason"
+          value={rejectVerificationReason}
+          onChangeText={setRejectVerificationReason}
+          placeholder="e.g. Document image is blurry or name does not match."
+          multiline
+          numberOfLines={3}
+        />
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <View style={{ flex: 1 }}>
+            <AppButton label="Cancel" variant="secondary" onPress={() => setRejectVerificationId(null)} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppButton
+              label="Reject"
+              loading={!!actingId}
+              disabled={rejectVerificationReason.trim().length < 5 || !!actingId}
+              onPress={async () => {
+                const targetId = rejectVerificationId;
+                const cleanReason = rejectVerificationReason.trim();
+                if (!targetId || cleanReason.length < 5) return;
+                setRejectVerificationId(null);
+                await submitVerificationDecision(targetId, 'rejected', cleanReason);
+              }}
+            />
+          </View>
         </View>
       </View>
     </View>

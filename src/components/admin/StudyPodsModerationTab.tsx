@@ -119,7 +119,7 @@ export function StudyPodsModerationTab() {
   async function removeCore(post: AdminPodPost) {
     await deletePodPostAsAdmin(post.id);
     recordAuditLogEntry({
-      action: 'event_purged',
+      action: 'item_moderated',
       summary: `Removed study pod post in "${post.groupName}" by ${post.authorName}`,
       targetType: 'pod_post',
       targetId: post.id,

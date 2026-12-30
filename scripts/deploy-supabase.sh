@@ -24,7 +24,7 @@ ANON_KEY="${SUPABASE_ANON_KEY:-sb_publishable_TB0Pw8k2oJQTmoO951YaIQ_xzOyGpZF}"
 # with only the publishable key, so a JWT check on it would reject every username sign-in.
 JWT_OFF=()
 while IFS= read -r fn; do JWT_OFF+=("$fn"); done < <(
-  awk '/^\[functions\./ { gsub(/^\[functions\.|\]$/, ""); name=$0 } /^verify_jwt *= *false/ { if (name != "") print name }' \
+  awk '{ gsub(/\r$/, "") } /^\[functions\./ { gsub(/^\[functions\.|\]$/, ""); name=$0 } /^verify_jwt *= *false/ { if (name != "") print name }' \
     "$(dirname "${BASH_SOURCE[0]}")/../supabase/config.toml"
 )
 
@@ -142,6 +142,7 @@ if [ "${#FAILED[@]}" -gt 0 ]; then bad "deploy failed for: ${FAILED[*]}"; else o
 # ---------------------------------------------------------------- 4. smoke checks
 say ""
 say "== 4. Smoke checks (anon key, no user session) =="
+SMOKE_FAIL=0
 if [ "$DRY_RUN" -eq 1 ] || [ "$SKIP_SMOKE" -eq 1 ]; then
   say "  skipped. Would POST {} to each function and expect:"
   say "    gemini-proxy, support-ai-chat, turn-credentials, delete-my-account and every admin-* function -> 401"
@@ -152,7 +153,6 @@ else
   if ! command -v curl >/dev/null 2>&1; then
     warn "curl not found; skipping smoke checks"
   else
-    SMOKE_FAIL=0
     smoke() { # name, expected (space separated codes), [extra curl args...]
       local fn="$1" expected="$2"; shift 2
       local code
@@ -184,5 +184,6 @@ say ""
 say "== Summary =="
 [ "$MISSING" -gt 0 ] && bad "$MISSING required secret(s) missing (see above)"
 [ "${#FAILED[@]}" -gt 0 ] && bad "deploy failures: ${FAILED[*]}"
+[ "$SMOKE_FAIL" -gt 0 ] && bad "$SMOKE_FAIL smoke check(s) failed"
 say "Next: create the send-push Database Webhook (docs/operations/push-notifications.md) and run scripts/verify-production.sh"
-[ "$MISSING" -eq 0 ] && [ "${#FAILED[@]}" -eq 0 ]
+[ "$MISSING" -eq 0 ] && [ "${#FAILED[@]}" -eq 0 ] && [ "$SMOKE_FAIL" -eq 0 ]

@@ -176,6 +176,8 @@ export default function VerifyEmailScreen() {
       setNotice(`A new code is on its way to ${email}. Check your spam folder if it does not arrive.`);
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (err: any) {
+      setCaptchaToken(null);
+      turnstileRef.current?.reset();
       setErrorMessage(getFriendlyErrorMessage(err, 'We could not send a new code right now.'));
     } finally {
       setResending(false);

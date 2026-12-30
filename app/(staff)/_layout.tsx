@@ -10,6 +10,8 @@ import { FloatingLiquidGlassTabBar, FloatingLiquidGlassTabBarView } from '@/comp
 import { BlurredTabsHost } from '@/components/BlurredTabsHost';
 import { useFeatureFlags } from '@/context/FeatureFlagsContext';
 import { AppText } from '@/components/AppText';
+import { AppButton } from '@/components/AppButton';
+import { useAuth } from '@/auth/AuthContext';
 
 /** The module (admin feature flag) behind each staff route. A disabled module must not be reachable by link. */
 const ROUTE_FLAG: Record<string, string> = {
@@ -25,19 +27,23 @@ export default function StaffLayout() {
  const { colors } = useTheme();
  const { isDesktop } = useResponsive();
  const { isFeatureEnabled } = useFeatureFlags();
+ const { logout } = useAuth();
  const segments = useSegments();
 
  if (!isFeatureEnabled('staff_role')) {
    return (
      <RoleGate allow="staff">
-       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, backgroundColor: colors.background }}>
+       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12, backgroundColor: colors.background }}>
          <Ionicons name="construct-outline" size={40} color={colors.textSecondary} />
-         <AppText variant="h2" weight="bold" style={{ marginTop: 16, textAlign: 'center' }}>
+         <AppText variant="h2" weight="bold" style={{ marginTop: 4, textAlign: 'center' }}>
            Staff portal temporarily unavailable
          </AppText>
-         <AppText tone="secondary" style={{ marginTop: 8, maxWidth: 520, textAlign: 'center' }}>
+         <AppText tone="secondary" style={{ maxWidth: 520, textAlign: 'center' }}>
            Faculty tools are paused by a platform administrator. Your account and data remain safe; please try again later.
          </AppText>
+         <View style={{ marginTop: 8 }}>
+           <AppButton label="Sign out" variant="secondary" onPress={() => void logout()} />
+         </View>
        </View>
      </RoleGate>
    );

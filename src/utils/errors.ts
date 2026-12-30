@@ -117,7 +117,7 @@ export function getFriendlyErrorMessage(error: unknown, fallback?: string): stri
     msg.includes('error sending email') ||
     msg.includes('failed to send email')
   ) {
-    return 'Email confirmation service is temporarily unavailable. In Supabase Dashboard → Authentication → Providers → Email, switch off "Confirm email" (or configure Custom SMTP) to enable instant sign-up.';
+    return 'We could not send the email right now. Please wait a moment and try again.';
   }
 
   if (
@@ -206,7 +206,7 @@ export function getFriendlyErrorMessage(error: unknown, fallback?: string): stri
     msg.includes('password does not meet') ||
     msg.includes('weak password')
   ) {
-    return 'Password does not meet the security criteria (at least 8 characters with uppercase, lowercase, numbers, and symbols).';
+    return 'Password must be at least 8 characters and include at least one letter and one number.';
   }
 
   if (msg.includes('same_password') || msg.includes('same as old')) {

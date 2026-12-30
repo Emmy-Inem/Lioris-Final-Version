@@ -42,11 +42,27 @@ export async function pickResourceFile(): Promise<PickedResourceFile | null> {
       input.accept = RESOURCE_WEB_ACCEPT;
       input.style.display = 'none';
       document.body.appendChild(input);
-      input.onchange = (e: Event) => {
-        const picked = (e.target as HTMLInputElement).files?.[0] ?? null;
-        document.body.removeChild(input);
+
+      let settled = false;
+      const finish = (picked: File | null) => {
+        if (settled) return;
+        settled = true;
+        window.removeEventListener('focus', onWindowFocus);
+        if (input.parentNode) input.parentNode.removeChild(input);
         resolve(picked);
       };
+      const onWindowFocus = () => {
+        setTimeout(() => {
+          if (!settled && (!input.files || input.files.length === 0)) finish(null);
+        }, 300);
+      };
+
+      input.onchange = (e: Event) => {
+        const picked = (e.target as HTMLInputElement).files?.[0] ?? null;
+        finish(picked);
+      };
+      input.addEventListener('cancel', () => finish(null));
+      window.addEventListener('focus', onWindowFocus, { once: true });
       input.click();
     });
     if (!file) return null;

@@ -333,7 +333,7 @@ export default function UserDirectoryScreen() {
       const nextDepartment = editDepartment.trim() || 'General Studies';
       if (nextDepartment !== orig.department) updates.department = nextDepartment;
       if (editRole !== orig.role) updates.role = editRole.toLowerCase();
-      if (currentUser?.isSuperAdmin) {
+      if (currentUser?.isSuperAdmin && !orig.isCampusAmbassador && !editIsAmbassador) {
         const nextAdminRole = editRole === 'Admin' ? editAdminRole : null;
         if (nextAdminRole !== (orig.adminRole ?? null)) updates.admin_role = nextAdminRole;
       }
@@ -403,6 +403,9 @@ export default function UserDirectoryScreen() {
         // Part of the change may have been stored: reload so the list shows what the database really holds.
         void loadProfiles();
       }
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to update user profile.');
+      void loadProfiles();
     } finally {
       setEditSaving(false);
     }
@@ -526,6 +529,11 @@ export default function UserDirectoryScreen() {
  }
  } catch (err: any) {
  console.warn('[UserDirectory] Auth provision exception:', err);
+ if (err?.code === MFA_REQUIRED_CODE) {
+   setIsProvisioning(false);
+   promptForMfa('Verify to Create User', () => handleCreateUser());
+   return;
+ }
  Alert.alert('Could Not Provision User', err?.message || 'The account could not be created. Please try again.');
  } finally {
  setIsProvisioning(false);

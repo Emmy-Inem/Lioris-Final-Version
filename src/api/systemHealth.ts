@@ -250,6 +250,7 @@ export async function cleanupOrphanedRecords(): Promise<{ success: boolean; prun
       .from('support_tickets')
       .delete()
       .eq('status', 'closed')
+      .not('category', 'in', '(verification_appeal,suspension_appeal)')
       .lt('updated_at', cutoff)
       .select('id');
     if (ticketError) throw ticketError;

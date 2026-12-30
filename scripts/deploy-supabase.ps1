@@ -123,6 +123,7 @@ if ($failed.Count -gt 0) { Bad "deploy failed for: $($failed -join ', ')" } else
 # ---------------------------------------------------------------- 4. smoke checks
 Write-Host ''
 Write-Host '== 4. Smoke checks (anon key, no user session) =='
+$smokeFail = 0
 if ($DryRun -or $SkipSmoke) {
   Write-Host '  skipped. Would POST {} to each function and expect:'
   Write-Host '    gemini-proxy, support-ai-chat, turn-credentials, delete-my-account and every admin-* function -> 401'
@@ -148,8 +149,27 @@ if ($DryRun -or $SkipSmoke) {
     'overpass-proxy'                       = @(400)
     'report-client-error'                  = @(400, 202, 204)
   }
-  $smokeFail = 0
   foreach ($fn in $functions) {
+    if ($fn -eq 'login-with-username') {
+      $body = ''
+      try {
+        $resp = Invoke-WebRequest -Uri "$SupabaseUrl/functions/v1/$fn" -Method Post -Body '{}' `
+          -ContentType 'application/json' -UseBasicParsing -TimeoutSec 20 `
+          -Headers @{ apikey = $AnonKey }
+        $body = $resp.Content
+      } catch {
+        if ($_.Exception.Response) {
+          try {
+            $reader = New-Object System.IO.StreamReader($_.Exception.Response.GetResponseStream())
+            $body = $reader.ReadToEnd()
+            $reader.Close()
+          } catch {}
+        }
+      }
+      if ($body -match 'invalid_credentials|bad_request') { Ok "$fn reachable without a JWT" }
+      else { Bad "$fn did not answer like the function (JWT check still on? body: $($body.Substring(0, [Math]::Min(120, $body.Length))))"; $smokeFail++ }
+      continue
+    }
     if (-not $expectations.ContainsKey($fn)) { Warn "${fn}: no smoke expectation defined"; continue }
     $code = 0
     try {
@@ -172,5 +192,6 @@ Write-Host ''
 Write-Host '== Summary =='
 if ($missing -gt 0) { Bad "$missing required secret(s) missing (see above)" }
 if ($failed.Count -gt 0) { Bad "deploy failures: $($failed -join ', ')" }
+if ($smokeFail -gt 0) { Bad "$smokeFail smoke check(s) failed" }
 Write-Host 'Next: create the send-push Database Webhook (docs/operations/push-notifications.md) and run scripts/verify-production.sh'
-if ($missing -eq 0 -and $failed.Count -eq 0) { exit 0 } else { exit 1 }
+if ($missing -eq 0 -and $failed.Count -eq 0 -and $smokeFail -eq 0) { exit 0 } else { exit 1 }

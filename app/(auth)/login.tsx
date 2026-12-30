@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -61,6 +61,8 @@ export default function LoginScreen() {
  try {
  await joinWaitlist({ name: waitlistName.trim(), email: waitlistEmail.trim(), universityName: waitlistSchool.trim() });
  setWaitlistSubmitted(true);
+ } catch (err: any) {
+ Alert.alert('Waitlist Error', getFriendlyErrorMessage(err, 'Failed to join waitlist. Please try again.'));
  } finally {
  setSubmittingWaitlist(false);
  }
@@ -452,12 +454,17 @@ export default function LoginScreen() {
  </View>
 
  {/* Right Form Pane */}
- <View style={{ width: 540, backgroundColor: colors.background, overflow: 'scroll' as any, padding: spacing.xxl, justifyContent: 'center' }}>
+ <ScrollView
+   style={{ width: 540, backgroundColor: colors.background }}
+   contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: spacing.xxl }}
+   showsVerticalScrollIndicator={false}
+   keyboardShouldPersistTaps="handled"
+ >
  <View style={{ maxWidth: 440, width: '100%', alignSelf: 'center' }}>
  {formContent}
 
  </View>
- </View>
+ </ScrollView>
  </View>
  ) : (
  /* Mobile View */

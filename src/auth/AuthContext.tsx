@@ -512,32 +512,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const profile = await fetchOwnProfile(session.user.id);
           if (epoch !== authEpoch.current) return; // signed out while the profile was loading
 
-          const storedUser = await getSessionUser();
-          const fallbackRole = (storedUser?.actualRole || userRef.current?.actualRole || 'student') as UserRole;
+          const storedUserRaw = await getSessionUser();
+          const storedForAccount = storedUserRaw?.id === session.user.id ? storedUserRaw : null;
+          const currentForAccount = userRef.current?.id === session.user.id ? userRef.current : null;
+          const fallbackRole = (storedForAccount?.actualRole || currentForAccount?.actualRole || 'student') as UserRole;
           const role = isMasterAdminEmail ? 'admin' : ((profile?.role || fallbackRole) as UserRole);
-          const adminRole = isMasterAdminEmail ? 'super_admin' : ((profile?.admin_role || storedUser?.adminRole) as AdminRoleType | null | undefined);
-          const campusCode = isMasterAdminEmail ? 'GLOBAL' : (profile?.campus_code || storedUser?.campusCode || null);
+          const adminRole = isMasterAdminEmail ? 'super_admin' : ((profile?.admin_role || storedForAccount?.adminRole) as AdminRoleType | null | undefined);
+          const campusCode = isMasterAdminEmail ? 'GLOBAL' : (profile?.campus_code || storedForAccount?.campusCode || null);
           const isSuperAdmin = isMasterAdminEmail || (role === 'admin' && adminRole === 'super_admin');
-          const isCampusAdmin = role === 'admin' && !isSuperAdmin;
-          const isCampusAmbassador = profile?.is_campus_ambassador === true || (!profile && storedUser?.isCampusAmbassador === true);
-          const fullName = profile?.full_name || session.user.user_metadata?.full_name || session.user.user_metadata?.name || storedUser?.fullName || userRef.current?.fullName || userEmail.split('@')[0] || 'Campus Member';
+          const isCampusAmbassador = profile?.is_campus_ambassador === true || (!profile && storedForAccount?.isCampusAmbassador === true);
+          const workspaceMode: 'default' | 'ambassador' =
+            isCampusAmbassador && (currentForAccount?.workspaceMode === 'ambassador' || storedForAccount?.workspaceMode === 'ambassador')
+              ? 'ambassador'
+              : 'default';
+          const isCampusAdmin = isCampusAmbassador ? workspaceMode === 'ambassador' : (role === 'admin' && !isSuperAdmin);
+          const fullName = profile?.full_name || session.user.user_metadata?.full_name || session.user.user_metadata?.name || storedForAccount?.fullName || currentForAccount?.fullName || userEmail.split('@')[0] || 'Campus Member';
 
           const activeRole = isCampusAmbassador
-            ? ((userRef.current?.workspaceMode === 'ambassador' || storedUser?.workspaceMode === 'ambassador') ? 'admin' : 'student')
-            : (userRef.current?.actualRole === 'admin' && userRef.current?.role) ||
-              (storedUser?.actualRole === 'admin' && storedUser?.role)
-                ? ((userRef.current?.role || storedUser?.role) as UserRole)
+            ? (workspaceMode === 'ambassador' ? 'admin' : 'student')
+            : (currentForAccount?.actualRole === 'admin' && currentForAccount?.role) ||
+              (storedForAccount?.actualRole === 'admin' && storedForAccount?.role)
+                ? ((currentForAccount?.role || storedForAccount?.role) as UserRole)
                 : role;
 
-          const cachedOnboarding = userRef.current?.onboardingComplete ?? storedUser?.onboardingComplete;
+          const cachedOnboarding = currentForAccount?.onboardingComplete ?? storedForAccount?.onboardingComplete;
           const isOnboarded = profile
             ? (profile.onboarding_complete === true ||
                role === 'admin' ||
                role === 'staff' ||
                isMasterAdminEmail)
             : (cachedOnboarding ?? (role === 'admin' || role === 'staff'));
-          const sameAccount =
-            userRef.current?.id === session.user.id || storedUser?.id === session.user.id;
+          const sameAccount = Boolean(currentForAccount || storedForAccount);
+          const storedUser = storedForAccount;
 
           const nextUser: SessionUser = {
             id: session.user.id,
@@ -547,20 +553,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             actualRole: role,
             adminRole: isSuperAdmin ? 'super_admin' : isCampusAdmin ? 'campus_admin' : null,
             campusCode,
-            department: profile?.department || storedUser?.department || userRef.current?.department || null,
-            avatarUrl: profile?.avatar_url || storedUser?.avatarUrl || userRef.current?.avatarUrl || undefined,
-            coverUrl: profile?.banner_url || storedUser?.coverUrl || userRef.current?.coverUrl || undefined,
+            department: profile?.department || storedForAccount?.department || currentForAccount?.department || null,
+            avatarUrl: profile?.avatar_url || storedForAccount?.avatarUrl || currentForAccount?.avatarUrl || undefined,
+            coverUrl: profile?.banner_url || storedForAccount?.coverUrl || currentForAccount?.coverUrl || undefined,
             isSuperAdmin,
             isCampusAdmin,
             isCampusAmbassador,
-            workspaceMode:
-              isCampusAmbassador && (userRef.current?.workspaceMode === 'ambassador' || storedUser?.workspaceMode === 'ambassador')
-                ? 'ambassador'
-                : 'default',
+            workspaceMode,
             onboardingComplete: isOnboarded,
             onboardingStep: isOnboarded
               ? undefined
-              : profile?.onboarding_step || userRef.current?.onboardingStep || storedUser?.onboardingStep || firstOnboardingStep(role),
+              : profile?.onboarding_step || currentForAccount?.onboardingStep || storedForAccount?.onboardingStep || firstOnboardingStep(role),
             // MFA verification belongs to this still-valid local session. A
             // full logout clears the stored projection, while a reload must
             // not force staff/admin through the challenge again.
@@ -710,26 +713,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        const storedUser = await getSessionUser();
+        const storedUserRaw = await getSessionUser();
         if (epoch !== authEpoch.current) return;
-        const fallbackRole = (userRef.current?.actualRole || storedUser?.actualRole || 'student') as UserRole;
-        const role = isMasterAdminEmail ? 'admin' : ((profile?.role || fallbackRole) as UserRole);
-        const adminRole = isMasterAdminEmail ? 'super_admin' : ((profile?.admin_role || storedUser?.adminRole) as AdminRoleType | null | undefined);
-        const campusCode = isMasterAdminEmail ? 'GLOBAL' : (profile?.campus_code || storedUser?.campusCode || null);
-        const isSuperAdmin = isMasterAdminEmail || (role === 'admin' && adminRole === 'super_admin');
-        const isCampusAdmin = role === 'admin' && !isSuperAdmin;
-        const isCampusAmbassador = profile?.is_campus_ambassador === true || (!profile && storedUser?.isCampusAmbassador === true);
-        const fullName = profile?.full_name || session.user.user_metadata?.full_name || session.user.user_metadata?.name || userRef.current?.fullName || storedUser?.fullName || userEmail.split('@')[0] || 'Campus Member';
         const current = userRef.current;
+        const sameAccount = current?.id === session.user.id;
+        const currentForAccount = sameAccount ? current : null;
+        const storedForAccount = storedUserRaw?.id === session.user.id ? storedUserRaw : null;
+        const storedUser = storedForAccount;
+        const fallbackRole = (currentForAccount?.actualRole || storedForAccount?.actualRole || 'student') as UserRole;
+        const role = isMasterAdminEmail ? 'admin' : ((profile?.role || fallbackRole) as UserRole);
+        const adminRole = isMasterAdminEmail ? 'super_admin' : ((profile?.admin_role || storedForAccount?.adminRole) as AdminRoleType | null | undefined);
+        const campusCode = isMasterAdminEmail ? 'GLOBAL' : (profile?.campus_code || storedForAccount?.campusCode || null);
+        const isSuperAdmin = isMasterAdminEmail || (role === 'admin' && adminRole === 'super_admin');
+        const isCampusAmbassador = profile?.is_campus_ambassador === true || (!profile && storedForAccount?.isCampusAmbassador === true);
+        const workspaceMode: 'default' | 'ambassador' =
+          isCampusAmbassador && (currentForAccount?.workspaceMode === 'ambassador' || storedForAccount?.workspaceMode === 'ambassador')
+            ? 'ambassador'
+            : 'default';
+        const isCampusAdmin = isCampusAmbassador ? workspaceMode === 'ambassador' : (role === 'admin' && !isSuperAdmin);
+        const fullName = profile?.full_name || session.user.user_metadata?.full_name || session.user.user_metadata?.name || currentForAccount?.fullName || storedForAccount?.fullName || userEmail.split('@')[0] || 'Campus Member';
 
         const activeRole = isCampusAmbassador
-          ? ((current?.workspaceMode === 'ambassador' || storedUser?.workspaceMode === 'ambassador') ? 'admin' : 'student')
-          : (userRef.current?.actualRole === 'admin' && userRef.current?.role) ||
-            (storedUser?.actualRole === 'admin' && storedUser?.role)
-              ? ((userRef.current?.role || storedUser?.role) as UserRole)
+          ? (workspaceMode === 'ambassador' ? 'admin' : 'student')
+          : (currentForAccount?.actualRole === 'admin' && currentForAccount?.role) ||
+            (storedForAccount?.actualRole === 'admin' && storedForAccount?.role)
+              ? ((currentForAccount?.role || storedForAccount?.role) as UserRole)
               : role;
 
-        const cachedOnboarding = userRef.current?.onboardingComplete ?? storedUser?.onboardingComplete;
+        const cachedOnboarding = currentForAccount?.onboardingComplete ?? storedForAccount?.onboardingComplete;
         const isOnboarded = profile
           ? (profile.onboarding_complete === true ||
              role === 'admin' ||
@@ -737,11 +748,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
              isMasterAdminEmail)
           : (cachedOnboarding ?? (role === 'admin' || role === 'staff'));
 
-        // Returning to the app re-emits SIGNED_IN for the account that is already
-        // open. Keep that account's in-memory MFA/onboarding progress and skip the
-        // state update when nothing changed, so a resume doesn't re-render (or
-        // re-lock) the whole tree.
-        const sameAccount = current?.id === session.user.id;
         const nextUser: SessionUser = {
           id: session.user.id,
           fullName,
@@ -750,18 +756,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           actualRole: role,
           adminRole: isSuperAdmin ? 'super_admin' : isCampusAdmin ? 'campus_admin' : null,
           campusCode,
-          department: profile?.department || storedUser?.department || userRef.current?.department || null,
-          avatarUrl: profile?.avatar_url || (sameAccount ? current?.avatarUrl : undefined) || storedUser?.avatarUrl || undefined,
-          coverUrl: profile?.banner_url || (sameAccount ? current?.coverUrl : undefined) || storedUser?.coverUrl || undefined,
+          department: profile?.department || storedForAccount?.department || currentForAccount?.department || null,
+          avatarUrl: profile?.avatar_url || currentForAccount?.avatarUrl || storedForAccount?.avatarUrl || undefined,
+          coverUrl: profile?.banner_url || currentForAccount?.coverUrl || storedForAccount?.coverUrl || undefined,
           isSuperAdmin,
           isCampusAdmin,
           isCampusAmbassador,
-          workspaceMode:
-            isCampusAmbassador && (current?.workspaceMode === 'ambassador' || storedUser?.workspaceMode === 'ambassador')
-              ? 'ambassador'
-              : 'default',
+          workspaceMode,
           onboardingComplete: isOnboarded,
-          onboardingStep: isOnboarded ? undefined : ((sameAccount ? current?.onboardingStep : undefined) ?? profile?.onboarding_step ?? undefined),
+          onboardingStep: isOnboarded ? undefined : (currentForAccount?.onboardingStep ?? profile?.onboarding_step ?? undefined),
           mfaVerified:
             sameAccount && current?.role === activeRole ? current.mfaVerified : !roleRequiresMfa(activeRole),
         };
@@ -898,18 +901,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       lastVerification = verification ?? lastVerification;
 
       if (roleChanged || tierChanged || campusChanged || ambassadorChanged) {
+        const nextWorkspaceMode: 'default' | 'ambassador' = isCampusAmbassador ? (current.workspaceMode ?? 'default') : 'default';
+        const effectiveCampusAdmin = isCampusAmbassador ? nextWorkspaceMode === 'ambassador' : isCampusAdmin;
         const nextUser: SessionUser = {
           ...current,
           actualRole: newRole,
           // A real, database-verified change always wins over a Super Admin's local "View As" preview.
           role: isCampusAmbassador
-            ? (current.workspaceMode === 'ambassador' ? 'admin' : 'student')
+            ? (nextWorkspaceMode === 'ambassador' ? 'admin' : 'student')
             : roleChanged ? newRole : current.role,
-          adminRole: isSuperAdmin ? 'super_admin' : isCampusAdmin ? 'campus_admin' : null,
+          adminRole: isSuperAdmin ? 'super_admin' : effectiveCampusAdmin ? 'campus_admin' : null,
           isSuperAdmin,
-          isCampusAdmin,
+          isCampusAdmin: effectiveCampusAdmin,
           isCampusAmbassador,
-          workspaceMode: isCampusAmbassador ? current.workspaceMode : 'default',
+          workspaceMode: nextWorkspaceMode,
           campusCode: newCampus,
           department: row.department ?? current.department,
           mfaVerified: roleChanged && newRole !== current.role ? !roleRequiresMfa(newRole) : current.mfaVerified,
@@ -948,6 +953,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           (payload: any) => {
             const row = payload?.new;
             if (row?.is_suspended === true) {
+              // Under-13 DOB lockouts are handled by DateOfBirthPromptGate with age-specific instructions.
+              if (String(row?.suspension_reason ?? '').startsWith('AGE_UNDER_13:')) return;
               forceSignOutForRevokedAccess('suspended');
               return;
             }
@@ -978,6 +985,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const row = await getOwnProfileRow(watchedUserId);
         if (!row) return;
         if (row.is_suspended === true) {
+          if (String((row as any).suspension_reason ?? '').startsWith('AGE_UNDER_13:')) return;
           forceSignOutForRevokedAccess('suspended');
           return;
         }
@@ -1048,24 +1056,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const isSuperAdmin = isMasterAdminEmail || (userRole === 'admin' && adminRole === 'super_admin');
         const isCampusAdmin = userRole === 'admin' && !isSuperAdmin;
         const isCampusAmbassador = prof?.is_campus_ambassador === true;
+        const nextWorkspaceMode: 'default' | 'ambassador' =
+          isCampusAmbassador && cachedForAccount?.workspaceMode === 'ambassador' ? 'ambassador' : 'default';
+        const effectiveRole: UserRole = isCampusAmbassador
+          ? (nextWorkspaceMode === 'ambassador' ? 'admin' : 'student')
+          : userRole;
+        const effectiveCampusAdmin = isCampusAmbassador ? nextWorkspaceMode === 'ambassador' : isCampusAdmin;
 
         const nextUser: SessionUser = {
           ...session.user,
-          role: isCampusAmbassador ? 'student' : userRole,
+          role: effectiveRole,
           actualRole: userRole,
-          adminRole: isSuperAdmin ? 'super_admin' : isCampusAdmin ? 'campus_admin' : null,
+          adminRole: isSuperAdmin ? 'super_admin' : effectiveCampusAdmin ? 'campus_admin' : null,
           campusCode,
           department: prof?.department || cachedForAccount?.department || null,
           avatarUrl: prof?.avatar_url || undefined,
           coverUrl: prof?.banner_url || undefined,
           isSuperAdmin,
-          isCampusAdmin,
+          isCampusAdmin: effectiveCampusAdmin,
           isCampusAmbassador,
-          workspaceMode:
-            isCampusAmbassador && cachedForAccount?.workspaceMode === 'ambassador' ? 'ambassador' : 'default',
+          workspaceMode: nextWorkspaceMode,
           onboardingComplete: isOnboarded,
           onboardingStep: isOnboarded ? undefined : (prof?.onboarding_step || cachedForAccount?.onboardingStep || firstOnboardingStep(userRole)),
-          mfaVerified: !roleRequiresMfa(userRole),
+          mfaVerified: !roleRequiresMfa(effectiveRole),
         };
         // Only remember what we actually read; a guess stays in memory and is corrected by the next poll.
         if (prof || cachedForAccount) await persist(nextUser);
@@ -1273,7 +1286,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       async exitAmbassadorWorkspace() {
         const current = userRef.current;
         if (!current) return;
-        const next: SessionUser = { ...current, role: 'student', workspaceMode: 'default' };
+        const next: SessionUser = { ...current, role: 'student', isCampusAdmin: false, workspaceMode: 'default' };
         await persist(next);
         userRef.current = next;
         setUser(next);

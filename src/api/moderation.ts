@@ -43,7 +43,12 @@ export async function listReports(query: ReportsQuery = {}): Promise<Report[]> {
  }
  }
  if (query.targetType) {
- const dbType = query.targetType === 'message' ? 'comment' : query.targetType;
+ const dbType =
+   query.targetType === 'message'
+     ? 'comment'
+     : query.targetType === 'user'
+     ? 'user_profile'
+     : query.targetType;
  queryBuilder = queryBuilder.eq('item_type', dbType);
  }
 
@@ -53,7 +58,13 @@ export async function listReports(query: ReportsQuery = {}): Promise<Report[]> {
  const dbReports: Report[] = (data ?? []).map((row: any) => ({
  id: row.id,
  reporterId: row.reporter_id || 'unknown',
- targetType: (row.item_type === 'comment' ? 'message' : row.item_type) as Report['targetType'],
+ targetType: (
+   row.item_type === 'comment'
+     ? 'message'
+     : row.item_type === 'user_profile'
+     ? 'user'
+     : row.item_type
+ ) as Report['targetType'],
  targetId: row.item_id,
  reason: row.reason,
  status: (row.status === 'approved' ? 'resolved' : row.status === 'rejected' ? 'dismissed' : 'open') as Report['status'],
@@ -346,7 +357,13 @@ export async function resolveReport(
  ? {
  id: dbRow.id,
  reporterId: dbRow.reporter_id || 'unknown',
- targetType: (dbRow.item_type === 'comment' ? 'message' : dbRow.item_type) as Report['targetType'],
+ targetType: (
+   dbRow.item_type === 'comment'
+     ? 'message'
+     : dbRow.item_type === 'user_profile'
+     ? 'user'
+     : dbRow.item_type
+ ) as Report['targetType'],
  targetId: dbRow.item_id,
  reason: dbRow.reason,
  status: action,

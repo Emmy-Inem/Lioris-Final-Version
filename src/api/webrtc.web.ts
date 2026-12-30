@@ -186,7 +186,8 @@ export class WebRTCCallSession implements IWebRTCCallSession {
           this.config.onRemoteHangup?.();
         });
 
-      await this.channel.subscribe((status: string) => {
+      await this.channel.subscribe((status: string, err?: any) => {
+        if (this.isCleanedUp) return;
         if (status === 'SUBSCRIBED') {
           if (__DEV__) console.log('[WebRTC] Signaling channel subscribed. Broadcasting join.');
           this.channel.send({
@@ -197,6 +198,10 @@ export class WebRTCCallSession implements IWebRTCCallSession {
               userName: this.config.userName,
             },
           });
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.error('[WebRTC] Signaling channel failed:', status, err);
+          this.config.onError?.(err instanceof Error ? err : new Error(`Call signaling ${status.toLowerCase()}.`));
+          this.config.onConnectionStateChange?.('failed');
         }
       });
     } catch (err: any) {

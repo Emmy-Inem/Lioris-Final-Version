@@ -46,6 +46,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetRef, TurnstileWidgetPro
   const widgetIdRef = useRef<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isVerified, setIsVerified] = useState(false);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   // Keep references to callbacks to prevent re-renders in parent forms from tearing down the widget
   const onVerifyRef = useRef(onVerify);
@@ -73,6 +74,8 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetRef, TurnstileWidgetPro
   const renderWidget = () => {
     if (!containerRef.current || !window.turnstile) return;
     setLoadError(null);
+    setIsVerified(false);
+    onExpireRef.current?.();
 
     if (widgetIdRef.current) {
       try {
@@ -138,12 +141,20 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetRef, TurnstileWidgetPro
     if (window.turnstile) {
       renderWidget();
     } else {
+      if (reloadNonce > 0 && script) {
+        // Script previously failed or stalled: remove and re-inject a fresh tag.
+        script.remove();
+        script = null;
+      }
       if (!script) {
         script = document.createElement('script');
         script.id = SCRIPT_ID;
         script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
         script.async = true;
         script.defer = true;
+        script.onerror = () => {
+          if (isMounted) setLoadError('Security check failed to load. Tap to reload.');
+        };
         document.head.appendChild(script);
       }
 
@@ -180,7 +191,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetRef, TurnstileWidgetPro
         widgetIdRef.current = null;
       }
     };
-  }, [isDark]);
+  }, [isDark, reloadNonce]);
 
   if (Platform.OS !== 'web') {
     return null;
@@ -211,8 +222,12 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetRef, TurnstileWidgetPro
         <Pressable
           onPress={() => {
             setLoadError(null);
-            resetWidget();
-            renderWidget();
+            if (window.turnstile) {
+              resetWidget();
+              renderWidget();
+            } else {
+              setReloadNonce((n) => n + 1);
+            }
           }}
           style={styles.errorContainer}
         >

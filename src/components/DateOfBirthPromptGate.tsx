@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSegments } from 'expo-router';
@@ -43,6 +43,15 @@ export function DateOfBirthPromptGate() {
   const [, bump] = useState(0);
 
   const userId = user?.id ?? null;
+
+  // Reset modal state whenever the active account changes (e.g. after an under-13 sign-out)
+  // so a subsequent adult or admin signing in on the same browser tab is never locked out.
+  useEffect(() => {
+    setAfter(null);
+    setUnderstood(false);
+    setError(null);
+  }, [userId]);
+
   const eligible = Boolean(userId) && user?.onboardingComplete === true && !impersonation.active;
   const needsDob = Boolean(status) && status!.dateOfBirthSet === false && !(userId && dismissedThisSession.has(userId));
 
@@ -69,6 +78,9 @@ export function DateOfBirthPromptGate() {
   }, [userId]);
 
   const handleSignOut = useCallback(async () => {
+    setAfter(null);
+    setUnderstood(false);
+    setError(null);
     try {
       await logout();
     } catch {

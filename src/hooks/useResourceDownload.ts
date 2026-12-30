@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform } from 'react-native';
 import { router } from 'expo-router';
 import { Resource } from '@/api/types';
@@ -18,6 +18,10 @@ export function useResourceDownload(resource: Pick<Resource, 'id' | 'title' | 'f
   const [downloading, setDownloading] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
   const busy = useRef(false);
+
+  useEffect(() => {
+    setDownloaded(false);
+  }, [resource?.id]);
 
   const download = useCallback(async () => {
     if (!resource || busy.current) return;

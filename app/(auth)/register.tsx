@@ -690,11 +690,16 @@ export default function RegisterScreen() {
  </View>
 
  {/* Right Form */}
- <View style={{ width: 560, backgroundColor: colors.background, overflow: 'scroll' as any, padding: spacing.xxl, justifyContent: 'center' }}>
+ <ScrollView
+   style={{ width: 560, backgroundColor: colors.background }}
+   contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: spacing.xxl }}
+   showsVerticalScrollIndicator={false}
+   keyboardShouldPersistTaps="handled"
+ >
  <View style={{ maxWidth: 440, width: '100%', alignSelf: 'center' }}>
  {formContent}
  </View>
- </View>
+ </ScrollView>
  </View>
  ) : (
  /* Mobile Layout */

@@ -16,7 +16,7 @@ import { isMaintenanceModeOn } from '@/api/platformSettings';
  * it does not stop the database accepting writes from a modified client.
  */
 export function MaintenanceGate({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { colors, spacing } = useTheme();
 
   const { data: maintenance, refetch, isFetching } = useQuery({
@@ -88,7 +88,10 @@ export function MaintenanceGate({ children }: { children: React.ReactNode }) {
       <AppText tone="secondary" style={{ textAlign: 'center', maxWidth: 360 }}>
         We are doing some maintenance and will be back shortly. Your account and data are safe.
       </AppText>
-      <AppButton label="Check again" variant="secondary" onPress={() => refetch()} loading={isFetching} />
+      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+        <AppButton label="Check again" variant="secondary" onPress={() => refetch()} loading={isFetching} />
+        <AppButton label="Sign out" variant="ghost" onPress={() => void logout()} />
+      </View>
     </View>
   );
 }

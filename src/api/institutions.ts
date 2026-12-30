@@ -243,7 +243,6 @@ export interface JoinWaitlistPayload {
 export async function joinWaitlist(payload: JoinWaitlistPayload): Promise<WaitlistEntry> {
  const waitlistId = generateUUID();
 
- try {
  const insertPayload: Record<string, any> = {
  id: waitlistId,
  university_name: payload.universityName,
@@ -254,17 +253,16 @@ export async function joinWaitlist(payload: JoinWaitlistPayload): Promise<Waitli
  insertPayload.name = payload.name.trim();
  }
 
- const { error } = await supabase.from('waitlist_entries').insert(insertPayload);
+ let { error } = await supabase.from('waitlist_entries').insert(insertPayload);
+ if (error && payload.name && error.message?.toLowerCase().includes('name')) {
+ // Defensive fallback if 'name' column does not exist on remote table
+ delete insertPayload.name;
+ const retry = await supabase.from('waitlist_entries').insert(insertPayload);
+ error = retry.error;
+ }
  if (error) {
  console.warn('[Waitlist] Supabase insert error:', error.message);
- // Defensive fallback if 'name' column does not exist on remote table
- if (payload.name && error.message?.toLowerCase().includes('name')) {
- delete insertPayload.name;
- await supabase.from('waitlist_entries').insert(insertPayload);
- }
- }
- } catch (err) {
- console.warn('[Waitlist] Exception joining waitlist:', err);
+ throw new Error('Could not save your waitlist request right now. Please try again.');
  }
 
  const created: WaitlistEntry = {

@@ -46,7 +46,6 @@ export function resolveNotificationRoute(
     //   /post/<id>
     const postMatch = /^\/post\/([^/?#]+)$/i.exec(subPath);
     if (postMatch) {
-      if (role === 'admin') return `/(student)/post/${postMatch[1]}`;
       return `/(${role})/post/${postMatch[1]}`;
     }
 
@@ -99,7 +98,7 @@ export function resolveNotificationRoute(
       return role === 'student' || role === 'alumni' ? `/(${role})/mentorship` : `/(${role})/dashboard`;
     }
     if (subPath === '/marketplace' || subPath === '/marketplace-mine') {
-      if (role === 'student') return subPath === '/marketplace-mine' ? '/(student)/marketplace?tab=mine' : '/(student)/marketplace';
+      if (role === 'student') return subPath === '/marketplace-mine' ? '/(student)/marketplace-mine' : '/(student)/marketplace';
       if (role === 'admin') return '/(admin)/content-desk?tab=marketplace';
       return `/(${role})/dashboard`;
     }

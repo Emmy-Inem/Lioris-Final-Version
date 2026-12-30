@@ -94,8 +94,10 @@ if (__DEV__ && (!process.env.EXPO_PUBLIC_SUPABASE_URL || !process.env.EXPO_PUBLI
   console.warn('[supabase] EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_ANON_KEY are not set: using the production project.');
 }
 
-/** REST, RPC, auth and function calls: a stalled network must fail, not spin forever. */
+/** REST, RPC and auth calls: a stalled network must fail, not spin forever. */
 const REQUEST_TIMEOUT_MS = 20_000;
+/** Edge Functions (Gemini AI fallback, paid-event link check, Overpass) have 30-40s server deadlines. */
+const FUNCTION_TIMEOUT_MS = 45_000;
 /** Uploads and downloads of files legitimately take longer. */
 const STORAGE_TIMEOUT_MS = 90_000;
 export const REQUEST_TIMEOUT_MESSAGE = 'Request timed out. Check your connection and try again.';
@@ -112,7 +114,12 @@ function urlOf(input: RequestInfo | URL): string {
  * not fetch, and is unaffected.
  */
 export async function fetchWithTimeout(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const timeoutMs = urlOf(input).includes('/storage/v1/') ? STORAGE_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
+  const targetUrl = urlOf(input);
+  const timeoutMs = targetUrl.includes('/storage/v1/')
+    ? STORAGE_TIMEOUT_MS
+    : targetUrl.includes('/functions/v1/')
+    ? FUNCTION_TIMEOUT_MS
+    : REQUEST_TIMEOUT_MS;
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {

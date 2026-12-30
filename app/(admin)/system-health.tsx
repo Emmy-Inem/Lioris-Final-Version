@@ -168,7 +168,7 @@ export default function SystemHealthScreen() {
     const jsonStr = JSON.stringify(health, null, 2);
     if (Platform.OS === 'web') {
       try {
-        navigator.clipboard.writeText(jsonStr);
+        await navigator.clipboard.writeText(jsonStr);
         toast.success('Diagnostics copied to clipboard.');
       } catch {
         toast.error('Could not copy diagnostics to the clipboard.');

@@ -82,70 +82,82 @@ Deno.serve(async (req: Request) => {
   if (preflight) return preflight;
   if (req.method !== 'POST') return jsonResponse(req, { error: 'Method not allowed' }, 405);
 
-  const admin = createServiceClient();
-  if (!admin) {
-    console.error('[delete-my-account] Missing required environment secrets.');
-    return jsonResponse(req, { error: 'Server misconfiguration.' }, 500);
-  }
-
-  const auth = await requireUser(req);
-  if (!auth.ok) return auth.response;
-  const uid = auth.caller.user.id;
-
-  const parsed = await readJsonBody<{ confirm?: unknown; password?: unknown; captchaToken?: unknown }>(req, MAX_BODY_BYTES);
-  if (!parsed.ok) return jsonResponse(req, { error: parsed.error }, parsed.status);
-  if (parsed.value.confirm !== 'DELETE') {
-    return jsonResponse(req, { error: 'Confirmation required: send { "confirm": "DELETE" }.' }, 400);
-  }
-
-  const callerEmail = (auth.caller.user.email ?? '').toLowerCase().trim();
-  if (callerEmail === 'inememmanuel@gmail.com') {
-    return jsonResponse(
-      req,
-      { error: 'The primary root administrator account cannot be deleted.' },
-      403,
-    );
-  }
-
-  // --- Recent authentication ------------------------------------------------------------------
-  const password = typeof parsed.value.password === 'string' ? parsed.value.password : '';
-  const lastAuth = lastAuthAtSeconds(auth.caller.token);
-  const recentlyAuthenticated = lastAuth !== null && Date.now() / 1000 - lastAuth <= REAUTH_WINDOW_SECONDS;
-  // Cheap refusal first: no password and no fresh sign-in means nothing is consumed or checked.
-  if (!recentlyAuthenticated && (!password || password.length > 256)) return reauthRequired(req);
-
-  const verdict = await consumeRateLimit(admin, `delete-account:${uid}`, 3, 60 * 60);
-  if (verdict === 'error') return jsonResponse(req, { error: 'Service temporarily unavailable.' }, 503);
-  if (verdict === 'limited') {
-    return jsonResponse(req, { error: 'Too many attempts. Please try again later.' }, 429, {
-      'Retry-After': '3600',
-    });
-  }
-
-  if (!recentlyAuthenticated) {
-    const url = Deno.env.get('SUPABASE_URL');
-    const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-    if (!url || !anonKey || !callerEmail) {
-      console.error('[delete-my-account] Cannot verify the password (missing configuration or e-mail).');
-      return reauthRequired(req);
-    }
-    const anon = createClient(url, anonKey, { auth: { autoRefreshToken: false, persistSession: false } });
-    const captchaToken =
-      typeof parsed.value.captchaToken === 'string' && parsed.value.captchaToken ? parsed.value.captchaToken : undefined;
-    const { data: signIn, error: signInError } = await anon.auth.signInWithPassword({
-      email: callerEmail,
-      password,
-      options: captchaToken ? { captchaToken } : undefined,
-    });
-    if (signInError || signIn?.user?.id !== uid) {
-      if (signIn?.session) await anon.auth.signOut({ scope: 'local' }).catch(() => {});
-      return jsonResponse(req, { error: 'invalid_password', message: 'That password is not correct.' }, 403);
-    }
-    // Close the throw-away session this check created (local scope: the user's other sessions are untouched).
-    await anon.auth.signOut({ scope: 'local' }).catch(() => {});
-  }
-
   try {
+    const admin = createServiceClient();
+    if (!admin) {
+      console.error('[delete-my-account] Missing required environment secrets.');
+      return jsonResponse(req, { error: 'Server misconfiguration.' }, 500);
+    }
+
+    const auth = await requireUser(req);
+    if (!auth.ok) return auth.response;
+    const uid = auth.caller.user.id;
+
+    const parsed = await readJsonBody<{ confirm?: unknown; password?: unknown; captchaToken?: unknown }>(req, MAX_BODY_BYTES);
+    if (!parsed.ok) return jsonResponse(req, { error: parsed.error }, parsed.status);
+    if (parsed.value.confirm !== 'DELETE') {
+      return jsonResponse(req, { error: 'Confirmation required: send { "confirm": "DELETE" }.' }, 400);
+    }
+
+    const callerEmail = (auth.caller.user.email ?? '').toLowerCase().trim();
+    if (callerEmail === 'inememmanuel@gmail.com') {
+      return jsonResponse(
+        req,
+        { error: 'The primary root administrator account cannot be deleted.' },
+        403,
+      );
+    }
+
+    // --- Recent authentication ------------------------------------------------------------------
+    const password = typeof parsed.value.password === 'string' ? parsed.value.password : '';
+    const lastAuth = lastAuthAtSeconds(auth.caller.token);
+    const recentlyAuthenticated = lastAuth !== null && Date.now() / 1000 - lastAuth <= REAUTH_WINDOW_SECONDS;
+    // Cheap refusal first: no password and no fresh sign-in means nothing is consumed or checked.
+    if (!recentlyAuthenticated && (!password || password.length > 256)) return reauthRequired(req);
+
+    const verdict = await consumeRateLimit(admin, `delete-account:${uid}`, 3, 60 * 60);
+    if (verdict === 'error') return jsonResponse(req, { error: 'Service temporarily unavailable.' }, 503);
+    if (verdict === 'limited') {
+      return jsonResponse(req, { error: 'Too many attempts. Please try again later.' }, 429, {
+        'Retry-After': '3600',
+      });
+    }
+
+    if (!recentlyAuthenticated) {
+      const url = Deno.env.get('SUPABASE_URL');
+      const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+      if (!url || !anonKey || !callerEmail) {
+        console.error('[delete-my-account] Cannot verify the password (missing configuration or e-mail).');
+        return reauthRequired(req);
+      }
+      const anon = createClient(url, anonKey, { auth: { autoRefreshToken: false, persistSession: false } });
+      const captchaToken =
+        typeof parsed.value.captchaToken === 'string' && parsed.value.captchaToken ? parsed.value.captchaToken : undefined;
+      const { data: signIn, error: signInError } = await anon.auth.signInWithPassword({
+        email: callerEmail,
+        password,
+        options: captchaToken ? { captchaToken } : undefined,
+      });
+      if (signInError || signIn?.user?.id !== uid) {
+        if (signIn?.session) await anon.auth.signOut({ scope: 'local' }).catch(() => {});
+        const errCode = (signInError as { code?: string } | null)?.code ?? '';
+        const errMsg = (signInError?.message ?? '').toLowerCase();
+        if (errCode === 'captcha_failed' || errMsg.includes('captcha')) {
+          return jsonResponse(
+            req,
+            {
+              error: 'captcha_failed',
+              message: 'Security verification failed or expired. Complete the security check and try again, or sign in again first.',
+            },
+            400,
+          );
+        }
+        return jsonResponse(req, { error: 'invalid_password', message: 'That password is not correct.' }, 403);
+      }
+      // Close the throw-away session this check created (local scope: the user's other sessions are untouched).
+      await anon.auth.signOut({ scope: 'local' }).catch(() => {});
+    }
+
     // Super-admin & admin guards:
     // Root Super Admin and Super Admins cannot be deleted via self-service deletion, and no
     // administrator can (demote first; purge_user_data() enforces the same rule in the database).

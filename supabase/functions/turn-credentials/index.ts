@@ -59,6 +59,7 @@ Deno.serve(async (req: Request) => {
   if (preflight) return preflight;
   if (req.method !== 'POST') return jsonResponse(req, { error: 'Method not allowed' }, 405);
 
+  try {
   // Authenticate FIRST: an anonymous caller always gets 401 (the deploy smoke checks and verify-production.sh
   // expect that), and cannot probe whether TURN is configured.
   const auth = await requireUser(req);
@@ -120,5 +121,9 @@ Deno.serve(async (req: Request) => {
   } catch (err) {
     console.error('[turn-credentials] Upstream error:', err instanceof Error ? err.name : 'unknown');
     return jsonResponse(req, { error: 'TURN provider unavailable.' }, 502);
+  }
+  } catch (err) {
+    console.error('[turn-credentials] Unexpected error:', err instanceof Error ? err.message : 'unknown');
+    return jsonResponse(req, { error: 'TURN provider unavailable.' }, 500);
   }
 });

@@ -1,4 +1,4 @@
--- LIORIS manual SQL, part 19 of 19: 20261115000000_security_audit_round6.sql
+-- LIORIS manual SQL, part 19 of 20: 20261115000000_security_audit_round6.sql
 -- Paste this whole file into the Supabase SQL editor and Run. Parts must be run in order; the guard below
 -- stops this part if an earlier one is missing. Safe to run twice.
 SET lock_timeout = '8s';
@@ -926,6 +926,3 @@ GRANT EXECUTE ON FUNCTION public.purge_user_data(uuid) TO service_role;
 
 INSERT INTO public._manual_migration_log (version) VALUES ('20261115000000') ON CONFLICT (version) DO NOTHING;
 COMMIT;
-
-RESET lock_timeout;
-RESET statement_timeout;

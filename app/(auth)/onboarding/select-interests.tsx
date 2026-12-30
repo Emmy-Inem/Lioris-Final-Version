@@ -89,7 +89,8 @@ export default function JoinDiscussionSpacesScreen() {
     }
   }
 
-  const loading = spacesQuery.isLoading || joinedQuery.isLoading || !hasHydratedSelection;
+  const hasError = spacesQuery.isError || joinedQuery.isError;
+  const loading = !hasError && (spacesQuery.isLoading || joinedQuery.isLoading || !hasHydratedSelection);
 
   return (
     <OnboardingShell
@@ -106,7 +107,23 @@ export default function JoinDiscussionSpacesScreen() {
         />
       }
     >
-      {loading ? (
+      {hasError ? (
+        <SolidCard frosted style={{ alignItems: 'center', gap: spacing.sm }}>
+          <Ionicons name="cloud-offline-outline" size={28} color={colors.warning} />
+          <AppText weight="bold">Could not load discussion spaces</AppText>
+          <AppText tone="secondary" style={{ textAlign: 'center' }}>
+            Check your connection and retry, or tap Skip for now to explore campus spaces later from the Forum.
+          </AppText>
+          <AppButton
+            label="Retry"
+            variant="secondary"
+            onPress={() => {
+              void spacesQuery.refetch();
+              void joinedQuery.refetch();
+            }}
+          />
+        </SolidCard>
+      ) : loading ? (
         <View
           accessibilityRole="progressbar"
           accessibilityLabel="Loading discussion spaces"

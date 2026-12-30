@@ -68,15 +68,27 @@ export function CallModal({
       setConnectionState('idle');
       setLocalStream(null);
       setRemoteStream(null);
+      setIsMicMuted(false);
+      setIsVideoDisabled(callType === 'voice');
+      setIsSpeakerMuted(false);
       return;
     }
+
+    setIsMicMuted(false);
+    setIsVideoDisabled(callType === 'voice');
+    setIsSpeakerMuted(false);
 
     const session = new WebRTCCallSession({
       roomName,
       userId: user?.id || 'guest-' + Math.random().toString(36).substring(2, 7),
       userName: user?.fullName || 'Campus Student',
       isVideo: callType === 'video',
-      onLocalStream: (stream) => setLocalStream(stream),
+      onLocalStream: (stream) => {
+        setLocalStream(stream);
+        if (callType === 'video' && typeof stream?.getVideoTracks === 'function' && stream.getVideoTracks().length === 0) {
+          setIsVideoDisabled(true);
+        }
+      },
       onRemoteStream: (stream) => setRemoteStream(stream),
       onConnectionStateChange: (state) => {
         setConnectionState(state);

@@ -18,6 +18,8 @@ import { ImageViewerModal } from'./ImageViewerModal';
 import { UserProfileModal } from'./UserProfileModal';
 import { ActionSheetModal } from'./ActionSheetModal';
 import { EditPostModal } from'./EditPostModal';
+import { AppButton } from './AppButton';
+import { AppTextField } from './AppTextField';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useAuth } from '@/auth/AuthContext';
 import { usePermissions } from '@/context/RolePermissionsContext';
@@ -33,6 +35,8 @@ import { ErrorStateView } from './ErrorStateView';
 import { haptics } from '@/utils/haptics';
 import { getFriendlyErrorMessage } from '@/utils/errors';
 import { lookupMention } from '@/utils/mentions';
+import { submitReport } from '@/api/moderation';
+import { pickImageFromLibrary } from '@/utils/pickImage';
 
 const STOCK_IMAGES: Record<string, any> = {
   event_tech_hackathon: require('../../assets/images/event_tech_hackathon.jpg'),
@@ -80,11 +84,6 @@ function PostImageItem({
     </Pressable>
   );
 }
-
-const COMMENT_MEDIA_PRESETS = [
-  { id: 'campus_library_study', label: 'Study Notes', src: require('../../assets/images/campus_library_study.jpg') },
-  { id: 'event_tech_hackathon', label: 'Code Demo', src: require('../../assets/images/event_tech_hackathon.jpg') },
-];
 
 function timeAgo(iso: string) {
   const diffMs = Date.now() - new Date(iso).getTime();
@@ -168,7 +167,6 @@ export function PostDetailScreen() {
       (post.authorId === user.id ||
         post.authorId === 'student-me' ||
         post.authorId === 'me' ||
-        (user.fullName && post.authorName.toLowerCase() === user.fullName.toLowerCase()) ||
         post.authorName === 'You'),
   );
   const isPlatformModerator = user?.role === 'admin' || user?.role === 'staff';
@@ -305,7 +303,10 @@ export function PostDetailScreen() {
  }, [post]);
 
  // Report state
- const [, setReportOpen] = useState(false);
+ const [reportOpen, setReportOpen] = useState(false);
+ const [reportReason, setReportReason] = useState('');
+ const [reportError, setReportError] = useState<string | null>(null);
+ const [reportSubmitting, setReportSubmitting] = useState(false);
 
  const { data: comments, refetch: refetchComments, isLoading: commentsLoading, isError: commentsFailed, error: commentsError } = useQuery({
  queryKey: ['post-comments', id],
@@ -340,22 +341,39 @@ export function PostDetailScreen() {
 
  async function handleVote(optionId: string) {
    if (!poll || !post) return;
+   if (poll.closesAt && new Date(poll.closesAt).getTime() <= Date.now()) {
+     Alert.alert('Poll Closed', 'Voting on this poll has ended.');
+     return;
+   }
    haptics.medium();
-   const hasVoted = poll.options.some((o) => o.isVotedByMe);
-   if (hasVoted) return;
+   const previous = poll;
+   const current = poll.options.find((o) => o.isVotedByMe);
+   const clearing = current?.id === optionId;
 
-   const nextOptions = poll.options.map((opt) =>
-     opt.id === optionId ? { ...opt, votes: opt.votes + 1, isVotedByMe: true } : opt,
-   );
-   const nextPoll = {
+   const nextOptions = poll.options.map((opt) => {
+     const wasMine = !!opt.isVotedByMe;
+     const willBeMine = !clearing && opt.id === optionId;
+     const delta = (willBeMine ? 1 : 0) - (wasMine ? 1 : 0);
+     return { ...opt, votes: Math.max(0, opt.votes + delta), isVotedByMe: willBeMine };
+   });
+   const totalDelta = clearing ? -1 : current ? 0 : 1;
+   setPoll({
      ...poll,
      options: nextOptions,
-     totalVotes: poll.totalVotes + 1,
-   };
-   setPoll(nextPoll);
-   await voteOnPoll(post.id, optionId);
-   queryClient.invalidateQueries({ queryKey: ['feed'] });
-   queryClient.invalidateQueries({ queryKey: ['post', post.id] });
+     totalVotes: Math.max(0, poll.totalVotes + totalDelta),
+   });
+   try {
+     const serverPoll = await voteOnPoll(post.id, optionId);
+     if (serverPoll && typeof serverPoll === 'object' && 'options' in serverPoll) {
+       setPoll(serverPoll as typeof poll);
+     }
+     queryClient.invalidateQueries({ queryKey: ['feed'] });
+     queryClient.invalidateQueries({ queryKey: ['post', post.id] });
+   } catch (err: any) {
+     setPoll(previous);
+     haptics.error();
+     Alert.alert('Vote not counted', getFriendlyErrorMessage(err, 'Could not record your vote. Please try again.'));
+   }
  }
 
  async function handleAddReply() {
@@ -386,17 +404,26 @@ export function PostDetailScreen() {
    }
  }
 
- async function handleToggleCommentLikeAction(commentId: string, currentCount: number) {
+ async function handleToggleCommentLikeAction(commentId: string, currentCount: number, serverLiked: boolean) {
    if (!post) return;
    haptics.light();
-   const isCurrentlyLiked = commentLikedByMe[commentId] ?? false;
+   const isCurrentlyLiked = commentLikedByMe[commentId] ?? serverLiked;
    const nextLiked = !isCurrentlyLiked;
+   const prevCount = commentLikes[commentId] ?? currentCount;
+   const nextCount = Math.max(0, prevCount + (nextLiked ? 1 : -1));
    setCommentLikedByMe((prev) => ({ ...prev, [commentId]: nextLiked }));
    setCommentLikes((prev) => ({
      ...prev,
-     [commentId]: (prev[commentId] ?? currentCount) + (nextLiked ? 1 : -1),
+     [commentId]: nextCount,
    }));
-   await toggleCommentLike(post.id, commentId, nextLiked);
+   try {
+     await toggleCommentLike(post.id, commentId, nextLiked);
+   } catch (err: any) {
+     setCommentLikedByMe((prev) => ({ ...prev, [commentId]: isCurrentlyLiked }));
+     setCommentLikes((prev) => ({ ...prev, [commentId]: prevCount }));
+     haptics.error();
+     Alert.alert('Could not update', getFriendlyErrorMessage(err, 'Could not update comment vote. Please try again.'));
+   }
  }
 
   function confirmDeleteComment(commentId: string) {
@@ -478,6 +505,8 @@ export function PostDetailScreen() {
             pages: old.pages.map((page: any) =>
               Array.isArray(page)
                 ? page.map((p: any) => (p.id === post.id ? { ...p, isBookmarkedByMe: next } : p))
+                : page?.posts && Array.isArray(page.posts)
+                ? { ...page, posts: page.posts.map((p: any) => (p.id === post.id ? { ...p, isBookmarkedByMe: next } : p)) }
                 : page
             ),
           };
@@ -990,7 +1019,7 @@ export function PostDetailScreen() {
  {/* Helpful & Reply action footer */}
  <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.sm }}>
  <Pressable
- onPress={() => handleToggleCommentLikeAction(c.id, c.likesCount)}
+ onPress={() => handleToggleCommentLikeAction(c.id, c.likesCount, !!c.isLikedByMe)}
  style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
  >
  <Ionicons name={isCommentLiked ? 'bulb' : 'bulb-outline'} size={14} color={isCommentLiked ? colors.brandPrimary : colors.textSecondary} />
@@ -1045,6 +1074,22 @@ export function PostDetailScreen() {
           }}
         >
           <View style={{ width: '100%' }}>
+            {attachedReplyMedia ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: 6, paddingHorizontal: 4 }}>
+                <Image
+                  source={{ uri: attachedReplyMedia }}
+                  accessibilityLabel="Selected reply image preview"
+                  style={{ width: 44, height: 44, borderRadius: 8, backgroundColor: colors.divider }}
+                  contentFit="cover"
+                />
+                <AppText variant="caption" tone="secondary" style={{ flex: 1 }}>
+                  Photo attached to reply
+                </AppText>
+                <Pressable accessibilityRole="button" accessibilityLabel="Remove attached image" onPress={() => setAttachedReplyMedia(null)} hitSlop={8}>
+                  <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
+                </Pressable>
+              </View>
+            ) : null}
             {replyingToComment ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: `${colors.brandPrimary}15`, paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.sm, marginBottom: 4 }}>
                 <AppText variant="caption" tone="brand" weight="bold">Replying to @{replyingToComment.authorName}</AppText>
@@ -1068,9 +1113,14 @@ export function PostDetailScreen() {
                 />
 
                 <Pressable accessibilityRole="button" accessibilityLabel={attachedReplyMedia ? 'Remove attached image' : 'Attach an image'}
-                  onPress={() => {
+                  onPress={async () => {
                     haptics.light();
-                    setAttachedReplyMedia(attachedReplyMedia ? null : COMMENT_MEDIA_PRESETS[0].id);
+                    if (attachedReplyMedia) {
+                      setAttachedReplyMedia(null);
+                      return;
+                    }
+                    const picked = await pickImageFromLibrary();
+                    if (picked) setAttachedReplyMedia(picked);
                   }}
                   hitSlop={6}
                   style={{ padding: 4 }}
@@ -1235,10 +1285,15 @@ export function PostDetailScreen() {
  text: 'Takedown & Delete',
  style: 'destructive',
  onPress: async () => {
+ try {
  await deletePost(post.id);
  await queryClient.invalidateQueries({ queryKey: ['feed'] });
  Alert.alert('Post Removed', 'The thread was removed by moderator action.');
  handleGoBack();
+ } catch (err: any) {
+ haptics.error();
+ Alert.alert('Error', getFriendlyErrorMessage(err, 'Could not remove this thread. Please try again.'));
+ }
  },
  },
  ]
@@ -1256,6 +1311,8 @@ export function PostDetailScreen() {
  <Pressable
  onPress={() => {
  setMenuOpen(false);
+ setReportReason('');
+ setReportError(null);
  setReportOpen(true);
  }}
  style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm }}
@@ -1263,6 +1320,66 @@ export function PostDetailScreen() {
  <Ionicons name="flag-outline"size={18} color={colors.critical} />
  <AppText style={{ color: colors.critical }} weight="medium">Report Thread</AppText>
  </Pressable>
+ </ActionSheetModal>
+
+ {/* Report Thread Sheet */}
+ <ActionSheetModal visible={reportOpen} onClose={() => !reportSubmitting && setReportOpen(false)}>
+   <AppText variant="h3" weight="bold" style={{ marginBottom: spacing.xs }}>
+     Report Thread
+   </AppText>
+   <AppText variant="bodySmall" tone="secondary" style={{ marginBottom: spacing.md }}>
+     Tell campus moderators why this thread violates community rules.
+   </AppText>
+   <AppTextField
+     label="Reason"
+     value={reportReason}
+     onChangeText={(t) => {
+       setReportReason(t);
+       if (reportError) setReportError(null);
+     }}
+     placeholder="e.g. Harassment, spam, misinformation, or inappropriate content"
+     multiline
+     numberOfLines={3}
+     error={reportError ?? undefined}
+   />
+   <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs }}>
+     <View style={{ flex: 1 }}>
+       <AppButton label="Cancel" variant="secondary" onPress={() => setReportOpen(false)} disabled={reportSubmitting} />
+     </View>
+     <View style={{ flex: 1 }}>
+       <AppButton
+         label={reportSubmitting ? 'Submitting...' : 'Submit Report'}
+         loading={reportSubmitting}
+         disabled={reportSubmitting}
+         onPress={async () => {
+           const trimmed = reportReason.trim();
+           if (trimmed.length < 5) {
+             setReportError('Please provide a brief reason (at least 5 characters).');
+             return;
+           }
+           setReportSubmitting(true);
+           setReportError(null);
+           try {
+             await submitReport({
+               targetType: 'post',
+               targetId: post.id,
+               reason: trimmed,
+               institutionCode: post.institutionCode,
+             });
+             setReportOpen(false);
+             setReportReason('');
+             haptics.success();
+             Alert.alert('Report Submitted', 'Thank you. Campus moderators have received your report.');
+           } catch (err: any) {
+             haptics.error();
+             setReportError(getFriendlyErrorMessage(err, 'Could not submit your report. Please try again.'));
+           } finally {
+             setReportSubmitting(false);
+           }
+         }}
+       />
+     </View>
+   </View>
  </ActionSheetModal>
  </ScreenContainer>
  );

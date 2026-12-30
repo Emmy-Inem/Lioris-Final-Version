@@ -91,7 +91,10 @@ export default function ResetPasswordScreen() {
       setErrorMessage(null);
       try {
         if (isPkceCode) {
-          await authApi.exchangeRecoveryAuthCode(incomingCode);
+          const { data: existingSession } = await supabase.auth.getSession();
+          if (!existingSession?.session) {
+            await authApi.exchangeRecoveryAuthCode(incomingCode);
+          }
         } else if (hasRecoveryHash) {
           await authApi.verifyRecoveryHash(incomingTokenHash);
         } else {
@@ -138,6 +141,8 @@ export default function ResetPasswordScreen() {
     setSubmitting(true);
     try {
       const result = await authApi.sendPasswordResetEmail(cleanEmail, captchaToken || undefined);
+      turnstileRef.current?.reset();
+      setCaptchaToken(null);
       haptics.success();
       setEmail(cleanEmail);
       setStep('sent');
@@ -285,6 +290,7 @@ export default function ResetPasswordScreen() {
               <AppTextField label="Email" placeholder="name@university.edu.ng" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
               <AppTextField label="6-Digit Recovery Code" placeholder="123456" value={otp} onChangeText={(value) => setOtp(value.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} returnKeyType="go" onSubmitEditing={() => { if (otp.length === 6 && email.trim()) void handleVerifyOtp(); }} />
               <AppButton label="Verify Code" onPress={handleVerifyOtp} loading={submitting} disabled={submitting || otp.length !== 6 || !email.trim()} fullWidth />
+              <TurnstileWidget ref={turnstileRef} onVerify={setCaptchaToken} onExpire={() => setCaptchaToken(null)} />
               <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.md }}>
                 <Pressable onPress={() => setStep('request')} style={{ padding: spacing.xs }}><AppText variant="caption" tone="secondary">Use another email</AppText></Pressable>
                 <Pressable onPress={handleSendRecovery} disabled={cooldown > 0 || submitting} style={{ padding: spacing.xs }}>

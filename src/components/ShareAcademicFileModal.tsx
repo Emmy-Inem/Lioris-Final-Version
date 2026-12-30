@@ -93,9 +93,12 @@ export function ShareAcademicFileModal({ visible, onClose, onUpload }: ShareAcad
  input.accept = '.pdf,.zip,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.png,.jpg,.jpeg';
  input.style.display = 'none';
  document.body.appendChild(input);
+ const cleanup = () => {
+ if (input.parentNode) input.parentNode.removeChild(input);
+ };
  input.onchange = async (e: Event) => {
  const file = (e.target as HTMLInputElement).files?.[0];
- document.body.removeChild(input);
+ cleanup();
  if (!file) return;
  const sizeError = await checkFileSize(file.name, file.size, file.type);
  if (sizeError) {
@@ -110,6 +113,7 @@ export function ShareAcademicFileModal({ visible, onClose, onUpload }: ShareAcad
  });
  if (errorMessage) setErrorMessage(null);
  };
+ input.addEventListener('cancel', cleanup, { once: true });
  input.click();
  return;
  }

@@ -90,7 +90,7 @@ const PII_FIELDS = ['fullName', 'email', 'department', 'avatarUrl', 'coverUrl'] 
 
 function splitForWeb(user: StoredSessionUser): { core: Record<string, unknown>; pii: Record<string, unknown> } {
   const core: Record<string, unknown> = {};
-  const pii: Record<string, unknown> = {};
+  const pii: Record<string, unknown> = { id: user.id };
   for (const [k, v] of Object.entries(user)) {
     if ((PII_FIELDS as readonly string[]).includes(k)) pii[k] = v;
     else core[k] = v;
@@ -152,7 +152,15 @@ export async function getSessionUser(): Promise<StoredSessionUser | null> {
     }
     try {
       const core = JSON.parse(coreRaw);
-      const pii = piiRaw ? JSON.parse(piiRaw) : {};
+      const rawPii = piiRaw ? JSON.parse(piiRaw) : null;
+      // Only merge sessionStorage PII when it belongs to the exact same account id as localStorage core.
+      // Otherwise discard stale cross-tab PII so Account A's details never bleed into Account B.
+      let pii: Record<string, unknown> = {};
+      if (rawPii && typeof rawPii === 'object' && core?.id && rawPii.id === core.id) {
+        pii = rawPii;
+      } else if (rawPii) {
+        webDelete('session', WEB_PII_KEY);
+      }
       return { fullName: '', ...core, ...pii } as StoredSessionUser;
     } catch {
       return null;

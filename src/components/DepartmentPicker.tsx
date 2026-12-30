@@ -39,6 +39,11 @@ export function DepartmentPicker({
   const [query, setQuery] = useState('');
   const [activeGroupCode, setActiveGroupCode] = useState<string | null>(null);
 
+  React.useEffect(() => {
+    setActiveGroupCode(null);
+    setQuery('');
+  }, [campusCode]);
+
   const structure = useMemo(() => getAcademicStructure(campusCode), [campusCode]);
   const groupLabel = structure.groupType; // 'College' | 'Faculty'
 

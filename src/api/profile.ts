@@ -615,11 +615,16 @@ export async function updateMyProfile(
  * minutes). When it answers `reauth_required` this throws an Error whose `code` is 'reauth_required' so the
  * screen can ask for the password and retry.
  */
-export async function deleteMyAccount(password?: string): Promise<{ success: boolean }> {
+export async function deleteMyAccount(password?: string, captchaToken?: string): Promise<{ success: boolean }> {
   const { data, error } = await supabase.functions.invoke('delete-my-account', {
-    body: { confirm: 'DELETE', ...(password ? { password } : {}) },
+    body: {
+      confirm: 'DELETE',
+      ...(password ? { password } : {}),
+      ...(captchaToken ? { captchaToken } : {}),
+    },
   });
 
+  let code: string | null = null;
   let message: string | null = null;
   if (error) {
     message = error.message || null;
@@ -628,14 +633,20 @@ export async function deleteMyAccount(password?: string): Promise<{ success: boo
     if (ctx && typeof (ctx as Response).json === 'function') {
       try {
         const body = await (ctx as Response).clone().json();
-        if (body && typeof body.error === 'string') message = body.error;
-        else if (body && typeof body.message === 'string') message = body.message;
+        if (body && typeof body.code === 'string') code = body.code;
+        else if (body && typeof body.error === 'string') code = body.error;
+        if (body && typeof body.message === 'string') message = body.message;
+        else if (body && typeof body.error === 'string') message = body.error;
       } catch {}
     }
-  } else if (data && typeof data === 'object' && typeof (data as { error?: unknown }).error === 'string') {
-    message = (data as { error: string }).error;
+  } else if (data && typeof data === 'object') {
+    const body = data as { error?: unknown; code?: unknown; message?: unknown };
+    if (typeof body.code === 'string') code = body.code;
+    else if (typeof body.error === 'string') code = body.error;
+    if (typeof body.message === 'string') message = body.message;
+    else if (typeof body.error === 'string') message = body.error;
   }
-  if (message === 'reauth_required') {
+  if (code === 'reauth_required' || message === 'reauth_required') {
     const reauth: Error & { code?: string } = new Error(
       password
         ? 'That password is not correct. Please try again.'
@@ -644,12 +655,21 @@ export async function deleteMyAccount(password?: string): Promise<{ success: boo
     reauth.code = 'reauth_required';
     throw reauth;
   }
+  if (code === 'captcha_failed') {
+    const captchaErr: Error & { code?: string } = new Error(
+      message || 'Security verification failed or expired. Complete the security check and try again, or sign in again first.',
+    );
+    captchaErr.code = 'captcha_failed';
+    throw captchaErr;
+  }
   if (message !== null || error) {
     const friendly =
       message && !/non-2xx|Failed to send a request/i.test(message)
         ? message
         : 'We could not delete your account right now. Please check your connection and try again, or contact support.';
-    throw new Error(friendly);
+    const errOut: Error & { code?: string } = new Error(friendly);
+    if (code) errOut.code = code;
+    throw errOut;
   }
 
   profileState.clear();
@@ -840,14 +860,7 @@ export async function setCampusAmbassadorStatus(userId: string, isAmbassador: bo
   });
 
   if (rpcError) {
-    // Fallback to direct update if RPC is pending migration
-    const { error: directError } = await supabase
-      .from('profiles')
-      .update({ is_campus_ambassador: isAmbassador })
-      .eq('id', userId);
-    if (directError) {
-      throw new Error(getFriendlyErrorMessage(directError, 'Could not update campus ambassador status.'));
-    }
+    throw new Error(getFriendlyErrorMessage(rpcError, 'Could not update campus ambassador status.'));
   }
 
   const cached = profileState.get(userId);

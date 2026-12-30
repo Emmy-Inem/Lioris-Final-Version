@@ -82,8 +82,13 @@ for fn in gemini-proxy support-ai-chat admin-create-user admin-force-signout adm
           admin-manage-institution admin-review-giving-campaign admin-review-paid-event delete-my-account turn-credentials; do
   fn_expect "$fn" "401"
 done
-# Pre-login by design (verify_jwt = false): the function itself answers 401 invalid_credentials to an empty body.
-fn_expect login-with-username "401"
+# Pre-login by design (verify_jwt = false): must answer itself without a JWT (invalid_credentials/bad_request, not gateway Invalid JWT).
+LOGIN_BODY="$(curl -s --max-time 25 -X POST -H "apikey: ${ANON_KEY}" -H 'Content-Type: application/json' -d '{}' "${SUPABASE_URL}/functions/v1/login-with-username" 2>/dev/null || true)"
+if printf '%s' "$LOGIN_BODY" | grep -q 'invalid_credentials\|bad_request'; then
+  pass "login-with-username reachable without a JWT"
+else
+  fail "login-with-username did not answer like the function (JWT check still on? body: ${LOGIN_BODY:0:120})"
+fi
 fn_expect purge-expired-verification-documents "401"
 fn_expect send-push "401"
 fn_expect overpass-proxy "400"

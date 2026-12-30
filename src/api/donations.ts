@@ -163,8 +163,12 @@ export async function reviewGivingCampaign(campaignId: string, decision: 'approv
   const { data, error } = await supabase.functions.invoke('admin-review-giving-campaign', {
     body: { action: 'review', campaignId, decision, note },
   });
-  if (error || (data as any)?.error) {
-    throw new Error((data as any)?.message || getFriendlyErrorMessage(error, 'Could not review this campaign.'));
+  if (error) {
+    const { readEdgeFunctionError } = await import('./auth');
+    throw await readEdgeFunctionError(error, 'Could not review this campaign.');
+  }
+  if ((data as any)?.error) {
+    throw new Error((data as any)?.message || (data as any)?.error || 'Could not review this campaign.');
   }
 }
 
@@ -172,8 +176,12 @@ export async function updateGivingCampaignTotal(campaignId: string, confirmedTot
   const { data, error } = await supabase.functions.invoke('admin-review-giving-campaign', {
     body: { action: 'update_total', campaignId, confirmedTotal },
   });
-  if (error || (data as any)?.error) {
-    throw new Error((data as any)?.message || getFriendlyErrorMessage(error, 'Could not update the confirmed total.'));
+  if (error) {
+    const { readEdgeFunctionError } = await import('./auth');
+    throw await readEdgeFunctionError(error, 'Could not update the confirmed total.');
+  }
+  if ((data as any)?.error) {
+    throw new Error((data as any)?.message || (data as any)?.error || 'Could not update the confirmed total.');
   }
 }
 

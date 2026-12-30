@@ -80,10 +80,11 @@ export function IncomingCallListener() {
     if (row.is_read === true || (Number.isFinite(ageMs) && ageMs > CALL_INVITE_MAX_AGE_MS)) return;
 
     const conv = conversationsRef.current?.find((c) => c.id === row.channel_id);
-    if (!conv) return; // not a channel this user belongs to
-
-    const details = extractCallDetails(row.content);
+    // For a brand-new DM channel, Realtime can deliver the invite before ['conversations'] refetches.
+    // RLS on chat_messages already guarantees this event belongs to a channel this user is a member of.
+    const details = extractCallDetails(row.content, row.channel_id);
     if (!details) return;
+    const callerFromBody = row.content.match(/\n(.+?)\s+started a campus/i)?.[1]?.trim();
 
     const messageId: string | undefined = typeof row.id === 'string' ? row.id : undefined;
     if (messageId) {
@@ -95,8 +96,8 @@ export function IncomingCallListener() {
     setIncoming({
       conversationId: row.channel_id,
       details,
-      callerName: conv.participantName,
-      callerAvatar: conv.participantAvatarUrl,
+      callerName: conv?.participantName || callerFromBody || 'Campus Member',
+      callerAvatar: conv?.participantAvatarUrl,
       messageId,
       createdAt: typeof row.created_at === 'string' ? row.created_at : undefined,
     });

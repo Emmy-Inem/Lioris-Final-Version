@@ -25,6 +25,8 @@ export function AppTextField({
  secureTextEntry,
  inputRef,
  style,
+ onFocus,
+ onBlur,
  ...rest
 }: AppTextFieldProps) {
  const { colors, radius, spacing, minTouchTarget } = useTheme();
@@ -61,6 +63,7 @@ export function AppTextField({
  />
  ) : null}
  <TextInput
+ {...rest}
  ref={inputRef}
  accessibilityLabel={accessibleLabel}
  accessibilityState={{ disabled: rest.editable === false }}
@@ -71,11 +74,11 @@ export function AppTextField({
  secureTextEntry={showPasswordToggle ? isSecure : secureTextEntry}
  onFocus={(e) => {
  setFocused(true);
- rest.onFocus?.(e);
+ onFocus?.(e);
  }}
  onBlur={(e) => {
  setFocused(false);
- rest.onBlur?.(e);
+ onBlur?.(e);
  }}
  style={[
  styles.input,
@@ -87,7 +90,6 @@ export function AppTextField({
  },
  style,
  ]}
- {...rest}
  />
  {showPasswordToggle ? (
  <Pressable

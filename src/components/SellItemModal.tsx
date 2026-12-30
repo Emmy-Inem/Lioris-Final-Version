@@ -120,9 +120,12 @@ export function SellItemModal({ visible, onClose, onPublish, listing, onUpdated 
       input.multiple = remaining > 1;
       input.style.display = 'none';
       document.body.appendChild(input);
+      const cleanup = () => {
+        if (input.parentNode) input.parentNode.removeChild(input);
+      };
       input.onchange = (e: Event) => {
         const files = Array.from((e.target as HTMLInputElement).files ?? []).slice(0, remaining);
-        document.body.removeChild(input);
+        cleanup();
         if (files.length === 0) return;
         files.forEach((file) => {
           const reader = new FileReader();
@@ -136,6 +139,7 @@ export function SellItemModal({ visible, onClose, onPublish, listing, onUpdated 
           reader.readAsDataURL(file);
         });
       };
+      input.addEventListener('cancel', cleanup, { once: true });
       input.click();
       return;
     }

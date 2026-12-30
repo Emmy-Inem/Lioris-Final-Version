@@ -222,6 +222,16 @@ export function PublishThreadModal({ visible, onClose, onPublish }: PublishThrea
     setErrorMessage(null);
   }
 
+  React.useEffect(() => {
+    return () => {
+      const input = fileInputRef.current as HTMLInputElement | null;
+      if (input && input.parentNode) {
+        input.parentNode.removeChild(input);
+      }
+      fileInputRef.current = null;
+    };
+  }, []);
+
   // ─── Image Picker (platform-aware, up to MAX_IMAGES total) ───────────────
   function handlePickImageWeb() {
     if (Platform.OS !== 'web') return;

@@ -239,9 +239,12 @@ export function PublishEventModal({
       input.accept = 'image/*';
       input.style.display = 'none';
       document.body.appendChild(input);
+      const cleanup = () => {
+        if (input.parentNode) input.parentNode.removeChild(input);
+      };
       input.onchange = (e: Event) => {
         const file = (e.target as HTMLInputElement).files?.[0];
-        document.body.removeChild(input);
+        cleanup();
         if (!file) return;
         const reader = new FileReader();
         reader.onload = async (ev) => {
@@ -253,6 +256,7 @@ export function PublishEventModal({
         };
         reader.readAsDataURL(file);
       };
+      input.addEventListener('cancel', cleanup, { once: true });
       input.click();
       return;
     }

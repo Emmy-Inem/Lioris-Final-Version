@@ -181,12 +181,13 @@ export function UserProfileModal({
 
  async function handleStartChat() {
  haptics.light();
- onClose();
  try {
  const conv = await getOrCreateConversationWithUser(userId, effectiveName, effectiveAvatar);
+ onClose();
  router.push(`/${roleGroup}/messages/${conv.id}` as any);
- } catch {
- router.push(`/${roleGroup}/messages/${userId}` as any);
+ } catch (err: any) {
+ haptics.error();
+ Alert.alert('Could Not Start Chat', getFriendlyErrorMessage(err, 'Unable to open a conversation with this member right now.'));
  }
  }
 
