@@ -134,7 +134,7 @@ test.describe('register journey', () => {
     await page.getByPlaceholder('••••••••').first().fill('short');
     await expect(page.getByText(/Weak strength|Fair strength|Very weak strength/i).first()).toBeVisible();
     await submit.click();
-    await expect(page.getByText(/Password must meet all security criteria/)).toBeVisible();
+    await expect(page.getByText(/Password must be at least 8 characters/)).toBeVisible();
 
     await page.getByPlaceholder('••••••••').first().fill('Str0ng!Passw0rd#1');
     await page.getByPlaceholder('e.g. starboy').fill('a!');

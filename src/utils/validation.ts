@@ -59,7 +59,7 @@ export function passwordStrength(password: string): PasswordStrength {
  const score = Math.min(100, Math.round((metCount / checks.length) * 80) + lengthBonus);
 
  if (password.length === 0) return { score: 0, label: 'Too weak', color: 'critical' };
- if (score < 40) return { score, label: 'Weak', color: 'critical' };
+ if (password.length < 8 || score <= 40) return { score, label: 'Weak', color: 'critical' };
  if (score < 70) return { score, label: 'Medium', color: 'warning' };
  if (score < 95) return { score, label: 'Strong', color: 'brand' };
  return { score, label: 'Strong', color: 'success' };

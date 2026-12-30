@@ -34,7 +34,7 @@ export function AppTextField({
  const [isSecure, setIsSecure] = useState(!!secureTextEntry);
 
  const errorId = React.useId();
- const accessibleLabel = label || (typeof rest.placeholder === 'string' ? rest.placeholder : undefined);
+ const accessibleLabel = rest.accessibilityLabel || label || (typeof rest.placeholder === 'string' ? rest.placeholder : undefined);
 
  return (
  <View style={{ marginBottom: spacing.md }}>

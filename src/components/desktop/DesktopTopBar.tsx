@@ -229,7 +229,7 @@ export function DesktopTopBar() {
         <Pressable
           onPress={() => setCommandPaletteOpen(true)}
           accessibilityRole="button"
-          accessibilityLabel="Open quick navigation palette"
+          accessibilityLabel={isMac ? '⌘K Open quick navigation palette' : 'Ctrl K Open quick navigation palette'}
           style={[
             styles.shortcutBadge,
             {
