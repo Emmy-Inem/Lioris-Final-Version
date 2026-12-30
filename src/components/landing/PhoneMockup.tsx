@@ -169,9 +169,7 @@ function AppHeaderMock() {
         <LiorisLogo size={12} variant="wordmark" />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-        <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="notifications-outline" size={12} color={colors.textPrimary} />
-        </View>
+        <Ionicons name="notifications-outline" size={12} color={colors.textPrimary} />
         <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: colors.pastelPrimaryBg, alignItems: 'center', justifyContent: 'center' }}>
           <AppText weight="bold" style={{ fontSize: 10, color: colors.brandPrimary }}>
             Y
@@ -1038,9 +1036,7 @@ function CareersScreen() {
       {JOB_LIST.map((job) => (
         <View key={job.id} style={{ backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 10 }}>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-            <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: colors.divider, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="briefcase-outline" size={16} color={colors.textSecondary} />
-            </View>
+            <Ionicons name="briefcase-outline" size={16} color={colors.textSecondary} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <BadgeText label={job.type} color={job.type === 'Internship' ? colors.brandAccent : colors.brandPrimary} />

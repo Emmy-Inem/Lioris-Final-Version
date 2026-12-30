@@ -133,9 +133,6 @@ export function ErrorStateView({
       <View
         style={[
           styles.iconCircle,
-          {
-            backgroundColor: colors.roseBg,
-          },
         ]}
       >
         <Ionicons name={resolvedIcon} size={36} color={colors.critical} />
@@ -189,11 +186,8 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   iconCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 14,
+    marginBottom: 10,
   },
 });

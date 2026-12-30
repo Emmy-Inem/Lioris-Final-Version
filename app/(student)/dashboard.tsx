@@ -440,9 +440,7 @@ export default function StudentDashboard() {
           >
             <SolidCard style={{ borderColor: colors.brandPrimary, borderWidth: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: colors.pastelPrimaryBg, alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name="star" size={21} color={colors.brandPrimary} />
-                </View>
+                <Ionicons name="star" size={21} color={colors.brandPrimary} />
                 <View style={{ flex: 1 }}>
                   <AppText weight="bold">Campus Ambassador Console</AppText>
                   <AppText variant="bodySmall" tone="secondary" style={{ marginTop: 2 }}>
@@ -486,19 +484,7 @@ export default function StudentDashboard() {
               gap: 10,
             }}
           >
-            <View
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: 16,
-                backgroundColor: colors.surface,
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <Ionicons name="person-circle-outline" size={18} color={colors.brandPrimary} />
-            </View>
+            <Ionicons name="person-circle-outline" size={18} color={colors.brandPrimary} />
 
             <View style={{ flex: 1, minWidth: 0 }}>
               <AppText weight="bold" style={{ fontSize: 13, lineHeight: 16 }}>

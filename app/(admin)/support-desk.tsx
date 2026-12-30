@@ -600,7 +600,7 @@ export default function SupportDeskScreen() {
                 {/* 1-Click Remediation Actions Box */}
                 <View style={{ marginBottom: spacing.md, padding: spacing.md, backgroundColor: isDark ? '#1C1917' : '#FEF3C7', borderRadius: radius.md, borderWidth: 1, borderColor: isDark ? '#44403C' : '#FDE68A' }}>
                   <AppText weight="bold" style={{ color: isDark ? '#FDE68A' : '#92400E', fontSize: 13.5, marginBottom: 8 }}>
-                    ⚡ 1-Click Remediation Actions
+                    Quick actions
                   </AppText>
 
                   {/* Remediation 1: Reassign Student ID */}

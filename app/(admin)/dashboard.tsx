@@ -36,7 +36,7 @@ const HUB_DESCRIPTIONS: Record<string, string> = {
 };
 
 export default function AdminOverviewScreen() {
-  const { colors, spacing, radius, isDark } = useTheme();
+  const { colors, spacing, isDark } = useTheme();
   const { isDesktop } = useResponsive();
   const { isFeatureEnabled } = useFeatureFlags();
   const { user } = useAuth();
@@ -211,23 +211,12 @@ export default function AdminOverviewScreen() {
               justifyContent: 'space-between',
               padding: spacing.md,
               borderWidth: 1,
-              borderColor: 'rgba(59, 130, 246, 0.3)',
-              backgroundColor: isDark ? 'rgba(30, 41, 59, 0.5)' : '#F8FAFC',
+              borderColor: colors.border,
+              backgroundColor: colors.surface,
             }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1, minWidth: 0 }}>
-              <View
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 22,
-                  backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name="stats-chart" size={22} color={colors.brandPrimary} />
-              </View>
+              <Ionicons name="stats-chart" size={22} color={colors.brandPrimary} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <AppText variant="body" weight="bold">
@@ -281,13 +270,9 @@ export default function AdminOverviewScreen() {
               >
                 <SolidCard
                   radius={18}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderWidth: 1, borderColor: `${row.tint}55` }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderWidth: 1, borderColor: colors.border }}
                 >
-                  <View
-                    style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: `${row.tint}22`, alignItems: 'center', justifyContent: 'center' }}
-                  >
-                    <Ionicons name={row.icon} size={20} color={row.tint} />
-                  </View>
+                  <Ionicons name={row.icon} size={20} color={row.tint} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <AppText weight="bold">{row.count} {row.label}</AppText>
                   </View>
@@ -313,11 +298,7 @@ export default function AdminOverviewScreen() {
                 style={{ flexGrow: 1, flexBasis: isDesktop ? 0 : '47%', minWidth: isDesktop ? 200 : '47%' }}
               >
                 <GlassCard radius={18} padded={false} contentStyle={{ padding: spacing.md, minHeight: 128, justifyContent: 'space-between', gap: spacing.sm }}>
-                  <View
-                    style={{ width: 38, height: 38, borderRadius: radius.md, backgroundColor: colors.pastelPrimaryBg, alignItems: 'center', justifyContent: 'center' }}
-                  >
-                    <Ionicons name={group.icon} size={20} color={colors.brandPrimary} />
-                  </View>
+                  <Ionicons name={group.icon} size={20} color={colors.brandPrimary} />
                   <View style={{ minWidth: 0 }}>
                     <AppText weight="bold">{group.label}</AppText>
                     <AppText tone="secondary" variant="caption" style={{ marginTop: 2, lineHeight: 15 }}>

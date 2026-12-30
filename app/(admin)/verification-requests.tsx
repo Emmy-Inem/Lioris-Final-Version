@@ -386,7 +386,7 @@ export default function VerificationRequestsScreen() {
   }
 
   return (
-    <ScreenContainer glow={true}>
+    <ScreenContainer glow={false}>
       {!isDesktop && <AppHeader />}
       <View style={{ paddingTop: isDesktop ? 4 : 8 }}>
         <AdminSectionTabs group="people" badges={{ verification: adminBadges.verification, support: adminBadges.support }} />

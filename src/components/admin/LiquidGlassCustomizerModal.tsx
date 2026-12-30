@@ -78,20 +78,7 @@ export function LiquidGlassCustomizerModal({ visible, onClose }: LiquidGlassCust
           {/* Header */}
           <View style={styles.header}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 12,
-                  backgroundColor: 'rgba(45, 212, 191, 0.15)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderWidth: 1,
-                  borderColor: 'rgba(45, 212, 191, 0.3)',
-                }}
-              >
-                <Ionicons name="sparkles" size={18} color="#2DD4BF" />
-              </View>
+              <Ionicons name="color-palette-outline" size={20} color="#2DD4BF" />
               <View>
                 <Text style={[styles.title, { color: isDark ? '#FFFFFF' : '#0F172A' }]}>
                   Liquid Glass Studio

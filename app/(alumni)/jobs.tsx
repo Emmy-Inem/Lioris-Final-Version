@@ -519,20 +519,7 @@ export default function AlumniJobsScreen() {
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.sm }}>
                     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, flex: 1, minWidth: 0 }}>
-                      <View
-                        style={{
-                          width: 44,
-                          height: 44,
-                          borderRadius: 12,
-                          backgroundColor: colors.pastelPrimaryBg,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          borderWidth: 1,
-                          borderColor: colors.border,
-                        }}
-                      >
-                        <Ionicons name="business-outline" size={22} color={colors.brandPrimary} />
-                      </View>
+                      <Ionicons name="business-outline" size={22} color={colors.brandPrimary} />
 
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <AppText variant="h3" weight="bold" numberOfLines={1}>
@@ -814,7 +801,7 @@ export default function AlumniJobsScreen() {
                 {selectedJob.acceptsInAppApplications && (
                   <View style={{ flex: 2 }}>
                     <AppButton
-                      label={appliedJobIds[selectedJob.id] ? 'Applied ✓' : 'Apply in Lioris'}
+                      label={appliedJobIds[selectedJob.id] ? 'Applied' : 'Apply in Lioris'}
                       variant={appliedJobIds[selectedJob.id] ? 'secondary' : 'primary'}
                       size="md"
                       fullWidth

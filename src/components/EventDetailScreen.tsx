@@ -853,7 +853,7 @@ export function EventDetailScreen() {
                 {canFeature ? (
                 <View style={{ flex: 1, minWidth: 130 }}>
                   <AppButton
-                    label={event.isSpotlight ? 'Featured ★' : 'Feature Event ★'}
+                    label={event.isSpotlight ? 'Featured' : 'Feature event'}
                     size="sm"
                     variant={event.isSpotlight ? 'primary' : 'secondary'}
                     loading={actingSpotlight}
@@ -1029,7 +1029,7 @@ export function EventDetailScreen() {
                   <Badge label={event.campusCode ? `${event.campusCode} NODE` : 'GLOBAL'} tone="neutral" />
                   {event.ticketType === 'paid' ? <Badge label={paidLabel(event.ticketPrice)} tone="neutral" /> : <Badge label="FREE ENTRY" tone="success" />}
                   {event.sponsored ? <Badge label="SPONSORED" tone="neutral" /> : null}
-                  {event.isSpotlight ? <Badge label="FEATURED ★" tone="neutral" /> : null}
+                  {event.isSpotlight ? <Badge label="Featured" tone="neutral" /> : null}
                 </View>
 
                 <View style={{ backgroundColor: 'rgba(0,0,0,0.7)', paddingHorizontal: 12, paddingVertical: 5, borderRadius: radius.pill }}>
@@ -1066,11 +1066,11 @@ export function EventDetailScreen() {
                   <Ionicons name="location-outline" size={16} color={colors.textSecondary} />
                   <AppText weight="bold" variant="bodySmall" tone={isRestrictedGuest ? 'secondary' : 'primary'}>
                     {isRestrictedGuest
-                      ? `🔒 Exclusive to Verified ${event.campusCode || 'Campus'} Students`
+                      ? `Exclusive to verified ${event.campusCode || 'Campus'} Students`
                       : event.location}
                   </AppText>
                   {!isRestrictedGuest && matchedLandmark && (
-                    <Badge label="✓ Verified Campus Venue" tone="success" />
+                    <Badge label="Verified campus venue" tone="success" />
                   )}
                 </View>
               </View>
@@ -1406,7 +1406,7 @@ export function EventDetailScreen() {
               </AppText>
               <AppText variant="bodySmall" weight="medium" tone={isRestrictedGuest ? 'secondary' : 'primary'} style={{ marginBottom: spacing.sm }}>
                 {isRestrictedGuest
-                  ? `🔒 Exclusive to Verified ${event.campusCode || 'Campus'} Students`
+                  ? `Exclusive to verified ${event.campusCode || 'Campus'} Students`
                   : event.location}
               </AppText>
               <AppButton
@@ -1481,7 +1481,7 @@ export function EventDetailScreen() {
                 </View>
                 {event.ticketType === 'paid' ? <Badge label={paidLabel(event.ticketPrice)} tone="neutral" /> : <Badge label="FREE" tone="success" />}
                 {event.sponsored ? <Badge label="SPONSORED" tone="neutral" /> : null}
-                {event.isSpotlight ? <Badge label="FEATURED ★" tone="neutral" /> : null}
+                {event.isSpotlight ? <Badge label="Featured" tone="neutral" /> : null}
               </View>
 
               <View style={{ backgroundColor: 'rgba(0,0,0,0.7)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill }}>
@@ -1551,7 +1551,7 @@ export function EventDetailScreen() {
                   {canFeature ? (
                   <View style={{ flex: 1, minWidth: 105 }}>
                     <AppButton
-                      label={event.isSpotlight ? 'Featured ★' : 'Feature ★'}
+                      label={event.isSpotlight ? 'Featured' : 'Feature'}
                       size="sm"
                       variant={event.isSpotlight ? 'primary' : 'secondary'}
                       loading={actingSpotlight}
@@ -1697,10 +1697,10 @@ export function EventDetailScreen() {
                 <Ionicons name="location-outline" size={16} color={colors.textSecondary} />
                 <AppText weight="bold" variant="bodySmall" tone={isRestrictedGuest ? 'secondary' : 'primary'}>
                   {isRestrictedGuest
-                    ? `🔒 Exclusive to Verified ${event.campusCode || 'Campus'} Students`
+                    ? `Exclusive to verified ${event.campusCode || 'Campus'} Students`
                     : event.location}
                 </AppText>
-                {!isRestrictedGuest && matchedLandmark && <Badge label="✓ Verified" tone="success" />}
+                {!isRestrictedGuest && matchedLandmark && <Badge label="Verified" tone="success" />}
               </View>
             </View>
 
@@ -2306,7 +2306,7 @@ export function EventDetailScreen() {
                       }}
                     >
                       <AppText weight="bold" style={{ fontSize: 11, color: editIsSpotlight ? colors.onBrand : colors.textSecondary }}>
-                        {editIsSpotlight ? 'FEATURED ★' : 'STANDARD'}
+                        {editIsSpotlight ? 'Featured' : 'Standard'}
                       </AppText>
                     </Pressable>
                   </View>

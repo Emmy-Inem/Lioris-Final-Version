@@ -70,7 +70,7 @@ function RepeatOffenderChip({ report }: { report: Report }) {
   if (!otherCount) return null;
   return (
     <Badge
-      label={`⚠ ${otherCount} other report${otherCount === 1 ? '' : 's'} against this user`}
+      label={`${otherCount} other report${otherCount === 1 ? '' : 's'} against this user`}
       tone="warning"
     />
   );

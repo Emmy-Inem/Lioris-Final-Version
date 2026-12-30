@@ -1210,7 +1210,7 @@ export async function createPostComment(
  }
 
  const trimmedContent = content.trim();
- const safeContent = trimmedContent || (persistedImageUrl ? '📷 Image' : '');
+ const safeContent = trimmedContent || (persistedImageUrl ? 'Image' : '');
 
  const insertPayload: Record<string, unknown> = {
    id: commentId,

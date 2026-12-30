@@ -103,9 +103,6 @@ export function VerificationRequiredGate({
         <View
           style={[
             styles.iconBadge,
-            {
-              backgroundColor: colors.pastelPrimaryBg,
-            },
           ]}
         >
           <Ionicons
@@ -194,12 +191,9 @@ const styles = StyleSheet.create({
     minHeight: 220,
   },
   iconBadge: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+    marginBottom: 10,
   },
   title: {
     marginBottom: 6,

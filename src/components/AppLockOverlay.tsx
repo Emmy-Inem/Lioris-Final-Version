@@ -284,19 +284,7 @@ export function AppLockOverlay() {
               }}
             >
               {/* Lock Icon */}
-              <View
-                style={{
-                  width: 64,
-                  height: 64,
-                  borderRadius: radius.pill,
-                  backgroundColor: isDark ? 'rgba(99, 102, 241, 0.15)' : 'rgba(99, 102, 241, 0.1)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: spacing.md,
-                }}
-              >
-                <Ionicons name="shield-checkmark" size={32} color={colors.brandPrimary} />
-              </View>
+              <View style={{ marginBottom: spacing.md }}><Ionicons name="shield-checkmark" size={32} color={colors.brandPrimary} /></View>
 
               <AppText variant="h2" weight="bold" style={{ textAlign: 'center', marginBottom: 4 }}>
                 Lioris App Shield

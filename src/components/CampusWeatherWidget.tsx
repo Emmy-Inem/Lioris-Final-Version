@@ -117,7 +117,7 @@ export function CampusWeatherWidget({ campusCode }: CampusWeatherWidgetProps) {
           {/* Header: Campus location + Live status */}
           <View style={styles.headerRow}>
             <View style={styles.campusInfo}>
-              <View style={[styles.pinIconWrap, { backgroundColor: colors.brandPrimary + '18' }]}>
+              <View style={styles.pinIconWrap}>
                 <Ionicons name="location" size={13} color={colors.brandPrimary} />
               </View>
               <AppText variant="caption" weight="bold" numberOfLines={1} style={{ marginLeft: 6, fontSize: 13, flexShrink: 1 }}>
@@ -167,16 +167,6 @@ export function CampusWeatherWidget({ campusCode }: CampusWeatherWidgetProps) {
                 <View
                   style={[
                     styles.iconCircle,
-                    {
-                      backgroundColor:
-                        weather.iconName === 'sunny'
-                          ? 'rgba(245, 158, 11, 0.15)'
-                          : weather.iconName === 'rainy' || weather.iconName === 'thunderstorm'
-                          ? 'rgba(59, 130, 246, 0.15)'
-                          : isDark
-                          ? 'rgba(148, 163, 184, 0.15)'
-                          : 'rgba(100, 116, 139, 0.10)',
-                    },
                   ]}
                 >
                   <Ionicons
@@ -316,9 +306,6 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   pinIconWrap: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -360,9 +347,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   iconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },

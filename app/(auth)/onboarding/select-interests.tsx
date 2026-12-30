@@ -17,7 +17,7 @@ import { haptics } from '@/utils/haptics';
 /** The legacy route name is retained so paused onboarding sessions still resume safely. */
 export default function JoinDiscussionSpacesScreen() {
   const { user } = useAuth();
-  const { colors, spacing, radius, minTouchTarget } = useTheme();
+  const { colors, spacing, radius } = useTheme();
   const advance = useAdvanceOnboarding('/(auth)/onboarding/select-interests');
   const toast = useToast();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -167,42 +167,18 @@ export default function JoinDiscussionSpacesScreen() {
                     borderWidth: selected ? 2 : 1,
                   }}
                 >
-                  <View
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 14,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: `${space.accentColor}18`,
-                    }}
-                  >
-                    <Ionicons name={space.icon} size={23} color={space.accentColor} />
-                  </View>
+                  <Ionicons name={space.icon} size={23} color={space.accentColor} />
                   <View style={{ flex: 1, gap: 3 }}>
                     <AppText weight="bold">{space.label}</AppText>
                     <AppText variant="bodySmall" tone="secondary" numberOfLines={2}>
                       {space.description}
                     </AppText>
                   </View>
-                  <View
-                    style={{
-                      width: minTouchTarget - 12,
-                      height: minTouchTarget - 12,
-                      borderRadius: radius.pill,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: selected ? colors.brandPrimary : colors.divider,
-                      borderWidth: selected ? 0 : 1,
-                      borderColor: colors.border,
-                    }}
-                  >
-                    <Ionicons
+                  <Ionicons
                       name={selected ? 'checkmark' : 'add'}
                       size={20}
-                      color={selected ? colors.onBrand : colors.textSecondary}
+                      color={selected ? colors.brandPrimary : colors.textSecondary}
                     />
-                  </View>
                 </SolidCard>
               </Pressable>
             );

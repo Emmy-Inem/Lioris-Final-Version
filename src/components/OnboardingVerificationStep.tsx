@@ -206,18 +206,7 @@ export function OnboardingVerificationStep({ currentPath }: OnboardingVerificati
           <View style={{ gap: spacing.sm }}>
             {BENEFITS.map((b) => (
               <View key={b.text} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                <View
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: 16,
-                    backgroundColor: colors.pastelPrimaryBg,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Ionicons name={b.icon} size={16} color={colors.brandPrimary} />
-                </View>
+                <Ionicons name={b.icon} size={16} color={colors.brandPrimary} />
                 <AppText variant="bodySmall" style={{ flex: 1 }}>
                   {b.text}
                 </AppText>

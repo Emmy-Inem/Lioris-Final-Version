@@ -427,7 +427,7 @@ export default function ExploreForumsScreen() {
                         ) : null}
                       </View>
                       <AppText tone="secondary" variant="caption" style={{ fontSize: 11, marginTop: 2 }}>
-                        👥 {realMembers} members • 💬 {realThreads} discussions
+                        {realMembers} members · {realThreads} discussions
                       </AppText>
                     </View>
                   </View>

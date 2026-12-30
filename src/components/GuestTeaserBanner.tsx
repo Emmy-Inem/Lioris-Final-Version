@@ -79,13 +79,12 @@ export function GuestTeaserBanner() {
           <View
             style={[
               styles.iconCircle,
-              { backgroundColor: colors.brandPrimary },
             ]}
           >
             <Ionicons
               name={isPending ? 'hourglass-outline' : 'shield-outline'}
               size={16}
-              color={colors.onBrand}
+              color={colors.brandPrimary}
             />
           </View>
 
@@ -155,9 +154,6 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   iconCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -144,18 +144,18 @@ function decodeWmoCode(code: number): { condition: string; iconName: CampusWeath
 
 function generateTransitAdvice(temp: number, precipProb: number, code: number): string {
   if (code >= 95) {
-    return '⚡ Thunderstorm alert: Stay inside lecture halls or library; campus shuttles may have delays.';
+    return 'Thunderstorm alert: Stay inside lecture halls or library; campus shuttles may have delays.';
   }
   if (precipProb >= 50 || [51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) {
-    return '🌧️ Rain expected: Carry an umbrella for walking between departments or taking campus shuttles.';
+    return 'Rain expected: Carry an umbrella for walking between departments or taking campus shuttles.';
   }
   if (temp >= 33) {
-    return '☀️ High heat: Stay hydrated on long walks to faculties and use covered shaded pathways.';
+    return 'High heat: Stay hydrated on long walks to faculties and use covered shaded pathways.';
   }
   if (temp <= 22) {
-    return '🍃 Cool morning breeze: Ideal walking weather across academic quads and hostels.';
+    return 'Cool morning breeze: Ideal walking weather across academic quads and hostels.';
   }
-  return '🚶 Great campus walking conditions: Smooth transit across campus and study centers.';
+  return 'Great campus walking conditions: Smooth transit across campus and study centers.';
 }
 
 const CACHE_TTL_MS = 15 * 60 * 1000;
@@ -235,7 +235,7 @@ export async function fetchCampusWeather(campusQuery?: string | null): Promise<C
       condition: 'Partly Cloudy',
       iconName: 'partly-sunny',
       isDay: true,
-      transitAdvice: '🚶 Clear campus walking conditions across academic quads and hostels.',
+      transitAdvice: 'Clear campus walking conditions across academic quads and hostels.',
       tempMax: 31,
       tempMin: 23,
       fetchedAt: new Date().toISOString(),

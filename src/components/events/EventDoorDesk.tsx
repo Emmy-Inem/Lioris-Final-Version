@@ -448,7 +448,7 @@ export function EventDoorDesk({
                       )}
                       {paid && isIn ? (
                         <AppButton
-                          label={a.purchaseConfirmedAt ? 'Bought entry ✓' : 'Confirm bought entry'}
+                          label={a.purchaseConfirmedAt ? 'Entry bought' : 'Confirm bought entry'}
                           size="sm"
                           variant={a.purchaseConfirmedAt ? 'secondary' : 'primary'}
                           loading={busyKey === `buy:${a.userId}`}

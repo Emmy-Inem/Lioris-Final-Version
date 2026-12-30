@@ -34,7 +34,7 @@ export function JobCard({
   /** The signed-in student's own application status per job id, fetched once by the screen (listMyApplications) and passed down - avoids every card polling hasAppliedToJob itself. When omitted, the card falls back to that per-card check. */
   myApplicationStatusByJobId?: Record<string, JobApplicationStatus>;
 }) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing } = useTheme();
   const { user } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
   const [legacyApplied, setLegacyApplied] = useState(false);
@@ -120,20 +120,7 @@ export function JobCard({
   return (
     <SolidCard radius={20} style={{ marginBottom: 0 }}>
       <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' }}>
-        <View
-          style={{
-            width: 48,
-            height: 48,
-            borderRadius: radius.md,
-            backgroundColor: colors.divider,
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderWidth: 1,
-            borderColor: colors.border,
-          }}
-        >
-          <Ionicons name="briefcase-outline" size={22} color={colors.textSecondary} />
-        </View>
+        <Ionicons name="briefcase-outline" size={22} color={colors.textSecondary} />
 
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2, gap: 4 }}>

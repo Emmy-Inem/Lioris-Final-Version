@@ -131,9 +131,7 @@ export function MessagesListScreen() {
       <ScreenContainer glow={false} fluidWidth={isDesktop}>
         {!isDesktop && <AppHeader />}
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, minHeight: 400 }}>
-          <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)', alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md }}>
-            <Ionicons name="chatbubble-ellipses-outline" size={32} color={colors.textSecondary} />
-          </View>
+          <View style={{ marginBottom: spacing.md }}><Ionicons name="chatbubble-ellipses-outline" size={32} color={colors.textSecondary} /></View>
           <AppText variant="h2" weight="bold" style={{ textAlign: 'center', marginBottom: spacing.xs }}>
             Direct Messaging Disabled
           </AppText>

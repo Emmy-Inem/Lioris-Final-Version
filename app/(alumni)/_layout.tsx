@@ -1,5 +1,4 @@
 import React from 'react';
-import { View } from 'react-native';
 import { Redirect, Tabs, useSegments } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { RoleGate } from '@/auth/RoleGate';
@@ -122,17 +121,6 @@ export default function AlumniLayout() {
 function TabIcon({ name, focused, size }: { name: keyof typeof Ionicons.glyphMap; focused: boolean; size: number }) {
  const { colors } = useTheme();
  return (
- <View
- style={{
- width: 38,
- height: 38,
- borderRadius: 19,
- backgroundColor: focused ? colors.pastelPrimaryBg : 'transparent',
- alignItems: 'center',
- justifyContent: 'center',
- }}
- >
  <Ionicons name={name} size={size - 1} color={focused ? colors.brandPrimary : colors.tabInactive} />
- </View>
  );
 }

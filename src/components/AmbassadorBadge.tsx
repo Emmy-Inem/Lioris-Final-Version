@@ -105,21 +105,7 @@ export function AmbassadorBadge({
             }}
           >
             {/* Header Icon */}
-            <View
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: 28,
-                backgroundColor: isDark ? 'rgba(217, 119, 6, 0.25)' : 'rgba(245, 158, 11, 0.18)',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: spacing.md,
-                borderWidth: 1.5,
-                borderColor: '#F59E0B',
-              }}
-            >
-              <Ionicons name="star" size={30} color="#F59E0B" />
-            </View>
+            <View style={{ marginBottom: spacing.md }}><Ionicons name="star" size={30} color="#F59E0B" /></View>
 
             <AppText variant="h3" weight="bold" style={{ textAlign: 'center', marginBottom: 4 }}>
               Campus Ambassador

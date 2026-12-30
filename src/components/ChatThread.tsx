@@ -366,7 +366,7 @@ export function ChatThread({ conversationId }: { conversationId: string }) {
       const asset = await resizePickedAsset(result.assets[0]);
       const publicUrl = await uploadMediaFile('resources', asset.uri, 'chat_attachments');
       const fileName = asset.fileName || 'Study Photo';
-      await handleSend(`📷 Shared a photo: ${fileName}`, publicUrl);
+      await handleSend(`Shared a photo: ${fileName}`, publicUrl);
     } catch (err) {
       console.warn('[ChatThread] Photo attachment failed:', err);
       haptics.error();
@@ -397,7 +397,7 @@ export function ChatThread({ conversationId }: { conversationId: string }) {
       haptics.light();
       const publicUrl = await uploadMediaFile('resources', asset.uri, 'chat_attachments', asset.name);
       const sizeLabel = asset.size ? ` (${(asset.size / (1024 * 1024)).toFixed(1)} MB)` : '';
-      await handleSend(`📎 Attached: ${asset.name}${sizeLabel}`, publicUrl);
+      await handleSend(`Attached: ${asset.name}${sizeLabel}`, publicUrl);
     } catch (err) {
       console.warn('[ChatThread] Document attachment failed:', err);
       haptics.error();
@@ -605,18 +605,7 @@ export function ChatThread({ conversationId }: { conversationId: string }) {
                   }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm }}>
-                    <View
-                      style={{
-                        width: 38,
-                        height: 38,
-                        borderRadius: 19,
-                        backgroundColor: colors.brandPrimary,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Ionicons name={isVoice ? 'call' : 'videocam'} size={20} color={colors.onBrand} />
-                    </View>
+                    <Ionicons name={isVoice ? 'call' : 'videocam'} size={20} color={colors.brandPrimary} />
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <AppText weight="bold" variant="bodySmall">
                         {isVoice ? 'Campus Voice Call' : 'Campus Video Room'}

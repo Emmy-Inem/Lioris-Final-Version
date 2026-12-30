@@ -1066,19 +1066,7 @@ export function ProfileScreen({ extraRows }: { extraRows?: React.ReactNode }) {
               }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View
-                  style={{
-                    width: 48,
-                    height: 32,
-                    borderRadius: radius.sm,
-                    backgroundColor: colors.brandPrimary,
-                    opacity: 0.8,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Ionicons name="image" size={18} color={colors.onBrand} />
-                </View>
+                <Ionicons name="image-outline" size={18} color={colors.textSecondary} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <AppText weight="bold" variant="bodySmall">
                     Campus Cover Banner

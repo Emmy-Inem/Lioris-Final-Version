@@ -263,18 +263,7 @@ function PwaInstallPromptInner() {
           <View style={{ gap: spacing.xs, paddingVertical: spacing.xs }}>
             {stepsForEnv.map((step, index) => (
               <View key={step.text} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                <View
-                  style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: 14,
-                    backgroundColor: colors.brandPrimary + '22',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Ionicons name={step.icon} size={16} color={colors.brandPrimary} />
-                </View>
+                <Ionicons name={step.icon} size={16} color={colors.brandPrimary} />
                 <AppText variant="caption" style={{ flex: 1 }}>
                   {index + 1}. {step.text}
                 </AppText>

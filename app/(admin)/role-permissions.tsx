@@ -187,7 +187,7 @@ export default function RolePermissionsScreen() {
 
   return (
     <SuperAdminGate>
-      <ScreenContainer glow={true}>
+      <ScreenContainer glow={false}>
         {!isDesktop && <AppHeader />}
 
         <View style={{ paddingTop: isDesktop ? 4 : 8 }}>
@@ -401,23 +401,11 @@ export default function RolePermissionsScreen() {
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.sm }}>
                         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, flex: 1, minWidth: 0 }}>
-                          <View
-                            style={{
-                              width: 36,
-                              height: 36,
-                              borderRadius: 18,
-                              backgroundColor: item.enabled ? colors.pastelPrimaryBg : colors.divider,
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              marginTop: 2,
-                            }}
-                          >
-                            <Ionicons
+                          <View style={{ marginTop: 2 }}><Ionicons
                               name={iconName}
                               size={18}
                               color={item.enabled ? colors.brandPrimary : colors.textSecondary}
-                            />
-                          </View>
+                            /></View>
 
                           <View style={{ flex: 1, minWidth: 0 }}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>

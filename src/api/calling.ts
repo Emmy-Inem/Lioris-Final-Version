@@ -59,10 +59,9 @@ export async function startCallInChat(
 
   const roomName = getCallRoomName(conversationId);
   const callUrl = getCallUrl(roomName, callType === 'voice');
-  const emoji = callType === 'voice' ? '📞' : '📹';
   const label = callType === 'voice' ? 'Voice Call' : 'Video Call';
 
-  const content = `${emoji} [CALL_INVITE]
+  const content = `[CALL_INVITE]
 ${callerName} started a campus ${label}.
 Room: ${roomName}`;
 

@@ -202,18 +202,7 @@ export default function AlumniNetworkScreen() {
               return (
                 <SolidCard key={chapter.key} frosted style={{ width: 240 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs }}>
-                    <View
-                      style={{
-                        width: 34,
-                        height: 34,
-                        borderRadius: 17,
-                        backgroundColor: colors.pastelPrimaryBg,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Ionicons name={chapter.icon} size={17} color={colors.brandPrimary} />
-                    </View>
+                    <Ionicons name={chapter.icon} size={17} color={colors.brandPrimary} />
                     <AppText variant="bodySmall" weight="bold" style={{ flex: 1 }} numberOfLines={1}>
                       {chapter.title}
                     </AppText>

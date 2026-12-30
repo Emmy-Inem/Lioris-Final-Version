@@ -225,18 +225,7 @@ export function SavedItemsScreen() {
           {visible.map((item) => (
             <SolidCard key={item.id} radius={18} style={{ padding: spacing.md, ...(isDesktop ? { flexGrow: 1, flexBasis: '48%', minWidth: 340 } : {}) }}>
               <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm }}>
-                <View
-                  style={{
-                    width: 38,
-                    height: 38,
-                    borderRadius: 12,
-                    backgroundColor: colors.divider,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Ionicons name={KIND_ICON[item.kind]} size={18} color={colors.brandPrimary} />
-                </View>
+                <Ionicons name={KIND_ICON[item.kind]} size={18} color={colors.brandPrimary} />
 
                 <Pressable
                   onPress={() => openItem(item)}

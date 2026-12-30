@@ -70,18 +70,7 @@ export function MaintenanceGate({ children }: { children: React.ReactNode }) {
         gap: spacing.md,
       }}
     >
-      <View
-        style={{
-          width: 72,
-          height: 72,
-          borderRadius: 36,
-          backgroundColor: colors.pastelPrimaryBg,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Ionicons name="construct-outline" size={34} color={colors.brandPrimary} />
-      </View>
+      <Ionicons name="construct-outline" size={34} color={colors.brandPrimary} />
       <AppText variant="h2" weight="bold" style={{ textAlign: 'center' }}>
         Lioris is being updated
       </AppText>

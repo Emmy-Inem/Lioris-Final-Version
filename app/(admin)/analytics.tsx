@@ -625,18 +625,7 @@ export default function AdminAnalyticsScreen() {
         {/* Content & Campus Velocity Dashboard */}
         <SolidCard style={{ padding: spacing.lg }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: spacing.md }}>
-            <View
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: radius.md,
-                backgroundColor: 'rgba(139, 92, 246, 0.12)',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Ionicons name="trending-up-outline" size={18} color="#8B5CF6" />
-            </View>
+            <Ionicons name="trending-up-outline" size={18} color={colors.textSecondary} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <AppText variant="h3" weight="bold">
                 Campus Engagement & Content Velocity
@@ -793,18 +782,7 @@ export default function AdminAnalyticsScreen() {
           {/* Most Visited Pages */}
           <SolidCard style={{ flex: 1, padding: spacing.lg }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: spacing.md }}>
-              <View
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: radius.md,
-                  backgroundColor: 'rgba(59, 130, 246, 0.12)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name="compass-outline" size={18} color={colors.brandPrimary} />
-              </View>
+              <Ionicons name="compass-outline" size={18} color={colors.textSecondary} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <AppText variant="h3" weight="bold">
                   Most Visited Pages
@@ -867,18 +845,7 @@ export default function AdminAnalyticsScreen() {
           {/* Most Used Features */}
           <SolidCard style={{ flex: 1, padding: spacing.lg }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: spacing.md }}>
-              <View
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: radius.md,
-                  backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name="flash-outline" size={18} color="#10B981" />
-              </View>
+              <Ionicons name="flash-outline" size={18} color={colors.textSecondary} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <AppText variant="h3" weight="bold">
                   Most Used Features
@@ -943,18 +910,7 @@ export default function AdminAnalyticsScreen() {
         {campusFilter === 'ALL' && (
           <SolidCard style={{ padding: spacing.lg }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: spacing.md }}>
-              <View
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: radius.md,
-                  backgroundColor: 'rgba(245, 158, 11, 0.12)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name="business-outline" size={18} color="#F59E0B" />
-              </View>
+              <Ionicons name="business-outline" size={18} color={colors.textSecondary} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <AppText variant="h3" weight="bold">
                   Higher Institution & Campus Breakdown
@@ -1037,7 +993,7 @@ export default function AdminAnalyticsScreen() {
 
                     <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                       <AppText variant="caption" weight="bold" tone={isSelected ? 'brand' : 'secondary'} style={{ fontSize: 11 }}>
-                        {isSelected ? '✓ Currently filtered' : 'Tap to filter this campus →'}
+                        {isSelected ? 'Currently filtered' : 'Tap to filter by this campus'}
                       </AppText>
                     </View>
                   </Pressable>

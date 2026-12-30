@@ -149,7 +149,7 @@ export default function TakedownRequestsScreen() {
   }
 
   return (
-    <ScreenContainer glow={true}>
+    <ScreenContainer glow={false}>
       {!isDesktop && <AppHeader />}
       <View style={{ paddingTop: isDesktop ? 4 : 8 }}>
         <AdminSectionTabs group="safety" badges={{ reports: adminBadges.reports, takedowns: adminBadges.takedowns }} />

@@ -283,7 +283,7 @@ export function MarketplaceItemCard({ item }: { item: MarketplaceListing }) {
             </ScrollView>
             <View style={{ position: 'absolute', bottom: 4, right: 6, zIndex: 2, backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.pill }}>
               <AppText variant="caption" style={{ fontSize: 9.5, color: '#FFFFFF', fontWeight: 'bold' }}>
-                📷 {item.imageUrls.length}
+                {item.imageUrls.length} photos
               </AppText>
             </View>
           </>

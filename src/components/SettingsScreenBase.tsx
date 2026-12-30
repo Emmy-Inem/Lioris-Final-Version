@@ -132,22 +132,11 @@ function SettingsAccordionHeader({
       })}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1, minWidth: 0 }}>
-        <View
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: 8,
-            backgroundColor: !isCollapsed ? colors.pastelPrimaryBg : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'),
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Ionicons
+        <Ionicons
             name={section.icon}
             size={17}
             color={!isCollapsed ? colors.brandPrimary : colors.textSecondary}
           />
-        </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <AppText
             variant="bodySmall"

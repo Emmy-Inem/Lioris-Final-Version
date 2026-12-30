@@ -222,7 +222,7 @@ export default function AuditLogsScreen() {
   }
 
   return (
-    <ScreenContainer glow={true}>
+    <ScreenContainer glow={false}>
       {!isDesktop && <AppHeader />}
       <View style={{ paddingTop: isDesktop ? spacing.xs : spacing.sm }}>
         <AdminSectionTabs group="safety" />

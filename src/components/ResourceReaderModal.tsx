@@ -533,7 +533,7 @@ export function ResourceReaderModal({
             <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs }}>
               <View style={{ flex: 1 }}>
                 <AppButton
-                  label={bookmarked ? 'Bookmark Saved ★' : 'Bookmark Lecture Note'}
+                  label={bookmarked ? 'Bookmarked' : 'Bookmark Lecture Note'}
                   variant={bookmarked ? 'secondary' : 'ghost'}
                   onPress={handleToggleBookmark}
                 />
@@ -541,7 +541,7 @@ export function ResourceReaderModal({
               <PermissionGate permission="can_download_resources">
               <View style={{ flex: 1 }}>
                 <AppButton
-                  label={downloaded ? 'Downloaded ✓' : fileSizeLabel ? `Download File · ${fileSizeLabel}` : 'Download File'}
+                  label={downloaded ? 'Downloaded' : fileSizeLabel ? `Download File · ${fileSizeLabel}` : 'Download File'}
                   variant="primary"
                   loading={downloading}
                   onPress={handleDownload}

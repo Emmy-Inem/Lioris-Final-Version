@@ -44,7 +44,7 @@ export default function AdminFeatureControlsScreen() {
 
   return (
     <SuperAdminGate>
-      <ScreenContainer glow={true}>
+      <ScreenContainer glow={false}>
         {!isDesktop && <AppHeader />}
         <View style={{ paddingTop: isDesktop ? 4 : 8 }}>
           <AdminSectionTabs group="platform" />

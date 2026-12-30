@@ -242,9 +242,7 @@ export default function StaffDashboard() {
                   }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-                    <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: '#EA580C', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <Ionicons name="shield-half" size={18} color="#FFFFFF" />
-                    </View>
+                    <Ionicons name="shield-half" size={18} color="#EA580C" />
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <AppText weight="bold" style={{ color: '#EA580C', fontSize: isDesktop ? 13.5 : 12.5 }}>
                         {openReportsCount} Pending Content Flag{openReportsCount > 1 ? 's' : ''}
@@ -274,9 +272,7 @@ export default function StaffDashboard() {
                   }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-                    <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: '#3B82F6', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <Ionicons name="document-text" size={18} color="#FFFFFF" />
-                    </View>
+                    <Ionicons name="document-text" size={18} color="#2563EB" />
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <AppText weight="bold" style={{ color: '#2563EB', fontSize: isDesktop ? 13.5 : 12.5 }}>
                         {pendingResourcesCount} Course Material{pendingResourcesCount > 1 ? 's' : ''} Awaiting Review

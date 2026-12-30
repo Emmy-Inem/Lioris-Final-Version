@@ -528,19 +528,7 @@ export default function LoginScreen() {
 
  <View style={{ paddingHorizontal: spacing.lg }}>
  <SolidCard style={{ alignItems: 'center', marginTop: spacing.lg }}>
- <View
- style={{
- width: 56,
- height: 56,
- borderRadius: radius.md,
- backgroundColor: colors.divider,
- alignItems: 'center',
- justifyContent: 'center',
- marginBottom: spacing.md,
- }}
- >
- <Ionicons name={SLIDES[slide].icon} size={24} color={colors.textSecondary} />
- </View>
+ <View style={{ marginBottom: spacing.md }}><Ionicons name={SLIDES[slide].icon} size={24} color={colors.textSecondary} /></View>
  <AppText variant="h3" weight="bold" style={{ marginBottom: spacing.xs }}>
  {SLIDES[slide].title}
  </AppText>

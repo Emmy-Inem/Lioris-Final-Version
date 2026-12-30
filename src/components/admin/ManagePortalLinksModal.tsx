@@ -451,9 +451,7 @@ export function ManagePortalLinksModal({
             {list.map((link, index) => (
               <SolidCard key={link.id} radius={16} style={{ opacity: link.active ? 1 : 0.6, borderLeftWidth: 4, borderLeftColor: link.active ? colors.brandPrimary : colors.border, gap: spacing.xs }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                  <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.divider, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name={link.icon} size={19} color={colors.textSecondary} />
-                  </View>
+                  <Ionicons name={link.icon} size={19} color={colors.textSecondary} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                       <AppText weight="bold" variant="bodySmall" style={{ flexShrink: 1 }}>

@@ -28,14 +28,14 @@ import { queryErrorMode, refetchFailedQueries, summarizeQueryErrors } from '@/ut
 
 const NOTIFICATION_ICONS: Record<
  AppNotification['type'],
- { icon: keyof typeof Ionicons.glyphMap; bg: string; color: string }
+ { icon: keyof typeof Ionicons.glyphMap; color: string }
 > = {
- announcement: { icon: 'megaphone-outline', bg: '#E0F5F2', color: '#0B7A75' },
- system_announcement: { icon: 'notifications-outline', bg: '#FEE2E2', color: '#DC2626' },
- event: { icon: 'calendar-outline', bg: '#E6F4EA', color: '#137333' },
- message: { icon: 'chatbubble-outline', bg: '#E8F0FE', color: '#1A73E8' },
- moderation: { icon: 'shield-checkmark-outline', bg: '#FCE8E6', color: '#C5221F' },
- system: { icon: 'information-circle-outline', bg: '#F3E8FD', color: '#7C3AED' },
+ announcement: { icon: 'megaphone-outline', color: '#0B7A75' },
+ system_announcement: { icon: 'notifications-outline', color: '#DC2626' },
+ event: { icon: 'calendar-outline', color: '#137333' },
+ message: { icon: 'chatbubble-outline', color: '#1A73E8' },
+ moderation: { icon: 'shield-checkmark-outline', color: '#C5221F' },
+ system: { icon: 'information-circle-outline', color: '#7C3AED' },
 };
 
 function formatNotificationTime(iso?: string) {
@@ -193,18 +193,7 @@ export function NotificationsScreen() {
               ]}
             >
               {/* Category Pastel Icon */}
-              <View
-                style={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: 21,
-                  backgroundColor: meta.bg,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name={meta.icon} size={20} color={meta.color} />
-              </View>
+              <Ionicons name={meta.icon} size={20} color={meta.color} />
 
               {/* Title & Body */}
               <View style={{ flex: 1 }}>
@@ -246,21 +235,7 @@ export function NotificationsScreen() {
 
         {filteredNotifications.length === 0 && !isLoading ? (
           <View style={{ paddingVertical: isDesktop ? spacing.xl : spacing.lg, paddingHorizontal: 16, alignItems: 'center', gap: 10 }}>
-            <View
-              style={{
-                width: 52,
-                height: 52,
-                borderRadius: 26,
-                backgroundColor: colors.pastelPrimaryBg,
-                borderWidth: 1.5,
-                borderColor: colors.brandPrimary,
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: 2,
-              }}
-            >
-              <Ionicons name="checkmark-done-circle" size={28} color={colors.brandPrimary} />
-            </View>
+            <View style={{ marginBottom: 2 }}><Ionicons name="checkmark-done-circle" size={28} color={colors.brandPrimary} /></View>
 
             <AppText weight="bold" variant="body">
               {filter === 'unread' ? 'No Unread Alerts' : "You're All Caught Up"}
@@ -364,20 +339,7 @@ export function NotificationsScreen() {
       {/* Directory Overview Card */}
       <SolidCard radius={20} style={{ padding: 16, marginBottom: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: colors.pastelPrimaryBg,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderWidth: 1,
-              borderColor: colors.brandPrimary,
-            }}
-          >
-            <Ionicons name="people" size={22} color={colors.brandPrimary} />
-          </View>
+          <Ionicons name="people" size={22} color={colors.brandPrimary} />
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <AppText weight="bold" variant="bodySmall">Campus Network Directory</AppText>

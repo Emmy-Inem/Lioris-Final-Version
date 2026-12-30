@@ -745,10 +745,10 @@ export function CommunityFeedScreen({ scope }: { scope: PostVisibilityScope }) {
                   </AppText>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
                     <AppText tone="secondary" variant="caption" style={{ fontSize: 11 }}>
-                      💡 {tp.likesCount} helpful
+                      {tp.likesCount} helpful
                     </AppText>
                     <AppText tone="secondary" variant="caption" style={{ fontSize: 11 }}>
-                      💬 {tp.commentsCount ?? 0}
+                      {tp.commentsCount ?? 0} {(tp.commentsCount ?? 0) === 1 ? 'reply' : 'replies'}
                     </AppText>
                   </View>
                 </Pressable>
@@ -919,18 +919,7 @@ export function CommunityFeedScreen({ scope }: { scope: PostVisibilityScope }) {
         >
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6, gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-              <View
-                style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 10,
-                  backgroundColor: `${activeSubForum.accentColor}18`,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name={activeSubForum.icon} size={20} color={activeSubForum.accentColor} />
-              </View>
+              <Ionicons name={activeSubForum.icon} size={20} color={activeSubForum.accentColor} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                   <AppText weight="bold" style={{ fontSize: 14 }}>
@@ -943,7 +932,7 @@ export function CommunityFeedScreen({ scope }: { scope: PostVisibilityScope }) {
                   </View>
                 </View>
                 <AppText tone="secondary" variant="caption" numberOfLines={1} style={{ fontSize: 10.5, marginTop: 1 }}>
-                  👥 {fmtStat(communityStats.get(activeSubForum.id)?.members)} members • 💬 {fmtStat(communityStats.get(activeSubForum.id)?.threads)} threads
+                  {fmtStat(communityStats.get(activeSubForum.id)?.members)} members · {fmtStat(communityStats.get(activeSubForum.id)?.threads)} threads
                 </AppText>
               </View>
             </View>
@@ -1083,18 +1072,7 @@ export function CommunityFeedScreen({ scope }: { scope: PostVisibilityScope }) {
                 {selectedChannel ? `Post in ${activeSubForum.slug}...` : 'Start a discussion or create a poll...'}
               </AppText>
             </View>
-            <View
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: 16,
-                backgroundColor: colors.brandPrimary,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Ionicons name="add" size={18} color={colors.onBrand} />
-            </View>
+            <Ionicons name="add" size={20} color={colors.brandPrimary} />
           </View>
         </GlassCard>
       </Pressable>
@@ -1311,18 +1289,7 @@ export function CommunityFeedScreen({ scope }: { scope: PostVisibilityScope }) {
               >
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <View
-                      style={{
-                        width: 44,
-                        height: 44,
-                        borderRadius: 12,
-                        backgroundColor: `${activeSubForum.accentColor}18`,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Ionicons name={activeSubForum.icon} size={24} color={activeSubForum.accentColor} />
-                    </View>
+                    <Ionicons name={activeSubForum.icon} size={24} color={activeSubForum.accentColor} />
                     <View>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <AppText weight="bold" variant="h3">
@@ -1335,7 +1302,7 @@ export function CommunityFeedScreen({ scope }: { scope: PostVisibilityScope }) {
                         </View>
                       </View>
                       <AppText tone="secondary" variant="caption" style={{ fontSize: 11.5, marginTop: 2 }}>
-                        👥 {fmtStat(communityStats.get(activeSubForum.id)?.members)} members • 💬 {fmtStat(communityStats.get(activeSubForum.id)?.threads)} threads
+                        {fmtStat(communityStats.get(activeSubForum.id)?.members)} members · {fmtStat(communityStats.get(activeSubForum.id)?.threads)} threads
                       </AppText>
                     </View>
                   </View>
@@ -1968,7 +1935,7 @@ export function CommunityFeedScreen({ scope }: { scope: PostVisibilityScope }) {
                     </View>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                       <AppText variant="caption" tone="secondary" style={{ fontSize: 11 }}>
-                        👥 {fmtStat(communityStats.get(sf.id)?.members)}
+                        {fmtStat(communityStats.get(sf.id)?.members)} members
                       </AppText>
                       {sf.id !== 'all' && (
                         <Pressable
@@ -1993,7 +1960,7 @@ export function CommunityFeedScreen({ scope }: { scope: PostVisibilityScope }) {
                               color: isJoined(sf) ? (isDark ? '#34D399' : '#15803D') : colors.onBrand,
                             }}
                           >
-                            {isJoined(sf) ? 'Joined ✓' : '+ Join'}
+                            {isJoined(sf) ? 'Joined' : 'Join'}
                           </AppText>
                         </Pressable>
                       )}

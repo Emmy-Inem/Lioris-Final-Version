@@ -13,7 +13,7 @@ import { getFriendlyErrorMessage, isMinorRestrictedError } from '../utils/errors
 function toPreviewText(content: string | undefined | null): string {
   if (!content) return 'Started conversation';
   if (isCallMessage(content)) {
-    return content.startsWith('📹') ? '📹 Video call' : '📞 Voice call';
+    return content.startsWith('📹') || /Video Call/i.test(content) ? 'Video call' : 'Voice call';
   }
   return content;
 }

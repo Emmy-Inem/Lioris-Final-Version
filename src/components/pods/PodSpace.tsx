@@ -842,7 +842,7 @@ function SessionsPanel({ pod, sessions, mod, busy, run }: { pod: StudyGroup; ses
         {isUpcoming ? (
           <>
             <AppButton
-              label={s.iAmGoing ? "I'm going ✓" : 'Count me in'}
+              label={s.iAmGoing ? "I'm going" : 'Count me in'}
               size="sm"
               variant={s.iAmGoing ? 'secondary' : 'primary'}
               loading={busy === `g-${s.id}`}

@@ -86,23 +86,11 @@ export function UnverifiedAccountNotice() {
         }}
       >
         {/* Left Icon */}
-        <View
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: 16,
-            backgroundColor: isDark ? 'rgba(245, 158, 11, 0.16)' : 'rgba(245, 158, 11, 0.22)',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-          }}
-        >
-          <Ionicons
+        <Ionicons
             name={isPending ? 'time-outline' : 'shield-outline'}
             size={18}
             color={isDark ? '#FBBF24' : '#D97706'}
           />
-        </View>
 
         {/* Text Content */}
         <View style={{ flex: 1, minWidth: 0 }}>

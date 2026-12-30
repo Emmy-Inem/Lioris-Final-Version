@@ -443,26 +443,15 @@ export function AdminUniversalSearchModal({ visible, onClose }: AdminUniversalSe
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       borderWidth: 1,
-                      borderColor: control.active ? 'rgba(16, 185, 129, 0.3)' : colors.border,
+                      borderColor: colors.border,
                     }}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-                      <View
-                        style={{
-                          width: 34,
-                          height: 34,
-                          borderRadius: 17,
-                          backgroundColor: control.active ? 'rgba(16, 185, 129, 0.15)' : (isDark ? 'rgba(255, 255, 255, 0.06)' : '#F1F5F9'),
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        <Ionicons
+                      <Ionicons
                           name={control.icon}
                           size={18}
                           color={control.active ? '#10B981' : colors.textSecondary}
                         />
-                      </View>
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <AppText weight="bold" style={{ fontSize: 13 }}>
                           {control.label}
@@ -515,18 +504,7 @@ export function AdminUniversalSearchModal({ visible, onClose }: AdminUniversalSe
                       },
                     ]}
                   >
-                    <View
-                      style={{
-                        width: 34,
-                        height: 34,
-                        borderRadius: 17,
-                        backgroundColor: colors.pastelPrimaryBg,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Ionicons name={feat.icon} size={18} color={colors.brandPrimary} />
-                    </View>
+                    <Ionicons name={feat.icon} size={18} color={colors.brandPrimary} />
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <AppText weight="bold" style={{ fontSize: 13.5 }}>

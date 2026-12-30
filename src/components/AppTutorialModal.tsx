@@ -369,18 +369,7 @@ export function AppTutorialModal({ userId, forceOpen = false, onClose }: AppTuto
 
             {/* Clean Standard Icon */}
             <View style={{ alignItems: 'center', marginBottom: spacing.sm }}>
-              <View
-                style={{
-                  width: 52,
-                  height: 52,
-                  borderRadius: 26,
-                  backgroundColor: colors.pastelPrimaryBg,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name={step.iconActive} size={26} color={colors.brandPrimary} />
-              </View>
+              <Ionicons name={step.iconActive} size={26} color={colors.brandPrimary} />
             </View>
 
             {/* Title & Concise Description */}

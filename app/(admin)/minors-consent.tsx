@@ -98,7 +98,7 @@ export default function MinorsConsentScreen() {
   const d = diagnostics.data;
 
   return (
-    <ScreenContainer glow={true}>
+    <ScreenContainer glow={false}>
       {!isDesktop && <AppHeader />}
       <View style={{ paddingTop: isDesktop ? 4 : 8 }}>
         <AdminSectionTabs group="people" badges={{ minors: list.data && filter === 'pending' ? list.data.length : undefined }} />

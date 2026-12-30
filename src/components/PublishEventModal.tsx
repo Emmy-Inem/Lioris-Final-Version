@@ -677,18 +677,7 @@ export function PublishEventModal({
                   gap: spacing.xs,
                 }}
               >
-                <View
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: radius.sm,
-                    backgroundColor: eventDate ? colors.pastelPrimaryBg : colors.surface,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Ionicons name="calendar" size={18} color={eventDate ? colors.brandPrimary : colors.textSecondary} />
-                </View>
+                <Ionicons name="calendar" size={18} color={eventDate ? colors.brandPrimary : colors.textSecondary} />
                 <View style={{ flex: 1, justifyContent: 'center' }}>
                   {eventDate ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -784,18 +773,7 @@ export function PublishEventModal({
                     gap: spacing.xs,
                   }}
                 >
-                  <View
-                    style={{
-                      width: 30,
-                      height: 30,
-                      borderRadius: radius.sm,
-                      backgroundColor: startTime ? colors.pastelPrimaryBg : colors.surface,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Ionicons name="time" size={16} color={startTime ? colors.brandPrimary : colors.textSecondary} />
-                  </View>
+                  <Ionicons name="time" size={16} color={startTime ? colors.brandPrimary : colors.textSecondary} />
                   <View style={{ flex: 1, justifyContent: 'center' }}>
                     <AppText
                       variant="bodySmall"
@@ -838,18 +816,7 @@ export function PublishEventModal({
                     gap: spacing.xs,
                   }}
                 >
-                  <View
-                    style={{
-                      width: 30,
-                      height: 30,
-                      borderRadius: radius.sm,
-                      backgroundColor: endTime ? colors.pastelPrimaryBg : colors.surface,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Ionicons name="time-outline" size={16} color={endTime ? colors.brandPrimary : colors.textSecondary} />
-                  </View>
+                  <Ionicons name="time-outline" size={16} color={endTime ? colors.brandPrimary : colors.textSecondary} />
                   <View style={{ flex: 1, justifyContent: 'center' }}>
                     <AppText
                       variant="bodySmall"

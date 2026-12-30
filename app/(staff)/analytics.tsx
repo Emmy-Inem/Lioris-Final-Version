@@ -293,18 +293,7 @@ export default function StaffAnalyticsScreen() {
         {/* Campus Engagement */}
         <SolidCard style={{ padding: spacing.lg }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: spacing.md }}>
-            <View
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: radius.md,
-                backgroundColor: 'rgba(139, 92, 246, 0.12)',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Ionicons name="trending-up-outline" size={18} color="#8B5CF6" />
-            </View>
+            <Ionicons name="trending-up-outline" size={18} color={colors.textSecondary} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <AppText variant="h3" weight="bold">
                 Campus Engagement
@@ -346,18 +335,7 @@ export default function StaffAnalyticsScreen() {
         {/* Most Used Features */}
         <SolidCard style={{ padding: spacing.lg }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: spacing.md }}>
-            <View
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: radius.md,
-                backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Ionicons name="flash-outline" size={18} color="#10B981" />
-            </View>
+            <Ionicons name="flash-outline" size={18} color={colors.textSecondary} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <AppText variant="h3" weight="bold">
                 Most Used Features

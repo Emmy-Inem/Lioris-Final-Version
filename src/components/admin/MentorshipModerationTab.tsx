@@ -95,7 +95,7 @@ export function MentorshipModerationTab() {
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm }}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <AppText variant="body" weight="bold">
-                {m.studentName} <AppText tone="secondary">↔</AppText> {m.mentorName}
+                {m.studentName} <AppText tone="secondary">·</AppText> {m.mentorName}
               </AppText>
               {m.focusArea ? (
                 <AppText tone="secondary" variant="caption" style={{ marginTop: 2 }}>

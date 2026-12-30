@@ -1040,7 +1040,7 @@ export default function UserDirectoryScreen() {
  }
 
   return (
-    <ScreenContainer glow={true}>
+    <ScreenContainer glow={false}>
       {!isDesktop && <AppHeader />}
       <View style={{ paddingTop: isDesktop ? 4 : 8 }}>
         <AdminSectionTabs group="people" badges={{ verification: adminBadges.verification, support: adminBadges.support }} />
@@ -1551,7 +1551,7 @@ export default function UserDirectoryScreen() {
  ) : null}
  {userReportCount > 0 ? (
  <Badge
- label={`⚠ ${userReportCount} other report${userReportCount === 1 ? '' : 's'} against this user`}
+ label={`${userReportCount} other report${userReportCount === 1 ? '' : 's'} against this user`}
  tone="warning"
  />
  ) : userReportCountFailed ? (

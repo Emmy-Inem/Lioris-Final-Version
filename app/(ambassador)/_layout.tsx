@@ -1,7 +1,6 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { View } from 'react-native';
 import { AmbassadorGate } from '@/auth/AmbassadorGate';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -43,8 +42,6 @@ export default function AmbassadorLayout() {
 function TabIcon({ name, focused, size }: { name: keyof typeof Ionicons.glyphMap; focused: boolean; size: number }) {
   const { colors } = useTheme();
   return (
-    <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: focused ? colors.pastelPrimaryBg : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name={name} size={size - 1} color={focused ? colors.brandPrimary : colors.tabInactive} />
-    </View>
+    <Ionicons name={name} size={size - 1} color={focused ? colors.brandPrimary : colors.tabInactive} />
   );
 }

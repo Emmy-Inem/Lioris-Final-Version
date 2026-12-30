@@ -221,7 +221,7 @@ function EqualizerVisualizer({ isPlaying, color }: { isPlaying: boolean; color: 
       {/* Top Header Row */}
       <View style={styles.topRow}>
         <View style={styles.stationBadgeGroup}>
-          <View style={[styles.radioIconWrap, { backgroundColor: radioState.isPlaying ? 'rgba(34, 197, 94, 0.15)' : colors.brandPrimary + '15', flexShrink: 0 }]}>
+          <View style={[styles.radioIconWrap, { flexShrink: 0 }]}>
             <Ionicons
               name="radio"
               size={15}
@@ -528,9 +528,6 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   radioIconWrap: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
   },

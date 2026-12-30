@@ -239,23 +239,11 @@ export default function SystemHealthScreen() {
         <SolidCard frosted style={{ padding: spacing.lg }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 200 }}>
-              <View
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 24,
-                  backgroundColor: isOptimal ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <Ionicons
+              <Ionicons
                   name={isOptimal ? 'checkmark-circle' : 'alert-circle'}
                   size={28}
                   color={isOptimal ? '#10B981' : '#EF4444'}
                 />
-              </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <AppText weight="bold" style={{ fontSize: isDesktop ? 18 : 16 }}>
                   Supabase PostgreSQL: {isOptimal ? 'Online & Optimal' : 'Degraded Response'}
