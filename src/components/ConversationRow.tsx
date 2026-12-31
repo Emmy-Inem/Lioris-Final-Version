@@ -1,7 +1,7 @@
 import React from'react';
 import { Pressable, View } from'react-native';
 import { router, useSegments } from'expo-router';
-import { Ionicons } from'@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import Swipeable from'react-native-gesture-handler/ReanimatedSwipeable';
 import { Avatar } from'./Avatar';
 import { AppText } from'./AppText';
@@ -91,7 +91,7 @@ export function ConversationRow({ conversation, onArchive, onSelect, isSelected 
  </View>
  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
  <AppText tone="secondary"variant="bodySmall"numberOfLines={1}style={{ flex: 1, minWidth: 0 }}>
- {conversation.lastMessagePreview ?? 'Say hello \ud83d\udc4b'}
+ {conversation.lastMessagePreview ?? 'Say hello'}
  </AppText>
  {conversation.unreadCount > 0 && (
  <View

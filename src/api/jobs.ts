@@ -99,7 +99,7 @@ function filterJobs(pool: JobListing[], query: JobsQuery): JobListing[] {
 
 export async function listJobs(query: JobsQuery = {}): Promise<JobListing[]> {
  try {
- const { data: authData } = await supabase.auth.getUser();
+ const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
  let userCampus = query.campusCode;
  let userRole = 'student';
 
@@ -232,7 +232,7 @@ export async function createJob(payload: CreateJobPayload): Promise<JobListing> 
     throw new Error('Add an external apply link, or turn on in-app applications.');
   }
   const jobId = generateUUID();
-  const { data: authData } = await supabase.auth.getUser();
+  const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
   let realPosterId = authData?.user?.id;
   const sessionUser = await getSessionUser();
 
@@ -329,7 +329,7 @@ export async function createJob(payload: CreateJobPayload): Promise<JobListing> 
  * see the same "nothing here" empty state as a poster with none at all.
  */
 export async function listMyJobs(): Promise<JobListing[]> {
-  const { data: authData } = await supabase.auth.getUser();
+  const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
   const uid = authData?.user?.id;
   if (!uid) return [];
   const { data, error } = await supabase
@@ -461,7 +461,7 @@ export async function listPendingJobs(): Promise<JobListing[]> {
 }
 
 export async function approveJob(id: string): Promise<void> {
-  const { data: authData } = await supabase.auth.getUser();
+  const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
   const { data, error } = await supabase
     .from('jobs')
     .update({ is_approved: true, approved_by: authData?.user?.id ?? null, approved_at: new Date().toISOString(), rejection_reason: null, rejected_at: null })

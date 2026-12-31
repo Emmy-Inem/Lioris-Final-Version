@@ -23,7 +23,7 @@ import { throwIfRpcError, RpcError } from '../utils/rpcErrors';
  */
 
 async function currentUserId(): Promise<string> {
-  const { data } = await supabase.auth.getUser();
+  const { data: _sessionData } = await supabase.auth.getSession(); const data = { user: _sessionData?.session?.user ?? null };
   const id = data?.user?.id ?? (await getSessionUser())?.id;
   if (!id) throw new RpcError({ code: 'not_authenticated', message: 'Please sign in again to continue.' });
   assertUuid(id, 'user id');

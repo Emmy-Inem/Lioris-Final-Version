@@ -21,7 +21,7 @@ import { listCommunities, ForumCommunityRecord } from '@/api/communities';
 import { joinCommunity, listMyJoinedCommunityIds } from '@/api/forumMemberships';
 import { useFeatureFlags } from '@/context/FeatureFlagsContext';
 import { useToast } from '@/context/ToastContext';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { haptics } from '@/utils/haptics';
 import { queryErrorMode } from '@/utils/queryError';
 

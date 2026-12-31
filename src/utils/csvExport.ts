@@ -43,12 +43,16 @@ export async function downloadCsv(csvContent: string, filenameBase: string, opti
 
   if (Platform.OS === 'web' && typeof document !== 'undefined') {
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.href = window.URL.createObjectURL(blob);
+    link.href = url;
     link.setAttribute('download', filename);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => {
+      try { window.URL.revokeObjectURL(url); } catch {}
+    }, 1000);
     Alert.alert(options?.successTitle ?? 'Export Complete', options?.successMessage ?? 'CSV download has been initiated.');
     return;
   }

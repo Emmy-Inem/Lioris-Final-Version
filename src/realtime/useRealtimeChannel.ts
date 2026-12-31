@@ -192,15 +192,6 @@ async function ensureSharedChannel() {
   if (sharedChannel || starting) return;
   starting = true;
 
-  // Park invalidations while the app is backgrounded; the dirty keys flush once on return to foreground.
-  // (On web, AppState maps to page visibility.)
-  coalescer.setPaused(Platform.OS !== 'web' && AppState.currentState !== 'active');
-  appStateSub = AppState.addEventListener('change', (state) => {
-    const active = state === 'active';
-    coalescer.setPaused(!active);
-    if (active) catchUpInvalidations();
-  });
-
   let userId: string | null = null;
   try {
     // getSession() reads the stored session (no network round trip).
@@ -212,6 +203,17 @@ async function ensureSharedChannel() {
   starting = false;
   // Every subscriber may have gone away while we awaited.
   if (subscribers.size === 0 || sharedChannel) return;
+
+  // Park invalidations while the app is backgrounded; the dirty keys flush once on return to foreground.
+  // (On web, AppState maps to page visibility.)
+  coalescer.setPaused(Platform.OS !== 'web' && AppState.currentState !== 'active');
+  appStateSub?.remove();
+  appStateSub = AppState.addEventListener('change', (state) => {
+    const active = state === 'active';
+    coalescer.setPaused(!active);
+    if (active) catchUpInvalidations();
+  });
+
   openChannel(userId);
 
   // A different account signing in on this device needs a fresh notifications filter.

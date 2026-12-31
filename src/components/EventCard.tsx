@@ -3,7 +3,7 @@ import { Alert, Pressable, View } from'react-native';
 import { Image } from'expo-image';
 import { router, useSegments } from'expo-router';
 import { useQueryClient } from'@tanstack/react-query';
-import { Ionicons } from'@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from'react-native-reanimated';
 import { SolidCard } from'./SolidCard';
 import { AppText } from'./AppText';

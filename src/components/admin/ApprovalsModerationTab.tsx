@@ -1,7 +1,7 @@
 import React, { useState } from'react';
-import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from'@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from'@tanstack/react-query';
 import { SolidCard } from'@/components/SolidCard';
 import { AppText } from'@/components/AppText';
@@ -20,6 +20,7 @@ import { resolveMediaUrl } from '@/api/signedUrls';
 import { openExternalUrl } from '@/utils/openExternalUrl';
 import { Resource } from '@/api/types';
 import { haptics } from '@/utils/haptics';
+import { AdminReasonModal } from '@/components/admin/AdminReasonModal';
 
 interface ApprovalsModerationTabProps {
  /** 'admin' (default) sees every campus and the platform-governance campus-node federation queue. 'staff' is scoped to their own campus and never sees federation approvals. */
@@ -88,24 +89,26 @@ export function ApprovalsModerationTab({ scope = 'admin', campusCode }: Approval
  }
  }
 
- async function handleRejectResource(resource: Resource) {
- let reason = 'File did not meet quality standards.';
- if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.prompt === 'function') {
- const input = window.prompt(`Enter rejection reason for "${resource.title}":`, reason);
- if (input === null) return;
- if (input.trim()) reason = input.trim();
+ const [rejectResourceTarget, setRejectResourceTarget] = useState<Resource | null>(null);
+
+ function handleRejectResource(resource: Resource) {
+   haptics.error();
+   setRejectResourceTarget(resource);
  }
- haptics.error();
- setActingId(resource.id);
- try {
- await rejectResource(resource.id, reason);
- queryClient.invalidateQueries({ queryKey: ['resources'] });
- Alert.alert('Submission Declined', `"${resource.title}" has been returned to the uploader.`);
- } catch (err: any) {
- Alert.alert('Rejection Failed', err?.message || 'Could not decline this resource.');
- } finally {
- setActingId(null);
- }
+
+ async function submitResourceRejection(resource: Resource, reason: string) {
+   haptics.error();
+   setActingId(resource.id);
+   try {
+     await rejectResource(resource.id, reason || 'File did not meet quality standards.');
+     queryClient.invalidateQueries({ queryKey: ['resources'] });
+     setRejectResourceTarget(null);
+     Alert.alert('Submission Declined', `"${resource.title}" has been returned to the uploader.`);
+   } catch (err: any) {
+     Alert.alert('Rejection Failed', err?.message || 'Could not decline this resource.');
+   } finally {
+     setActingId(null);
+   }
  }
 
  async function submitVerificationDecision(id: string, status: 'approved' | 'rejected', reason?: string) {
@@ -554,6 +557,18 @@ export function ApprovalsModerationTab({ scope = 'admin', campusCode }: Approval
       </View>
     </View>
   </Modal>
+  <AdminReasonModal
+    visible={!!rejectResourceTarget}
+    title="Reject Resource Submission"
+    description={rejectResourceTarget ? `Provide a reason for declining "${rejectResourceTarget.title}".` : undefined}
+    defaultValue="File did not meet quality standards."
+    confirmLabel="Decline"
+    loading={!!actingId}
+    onCancel={() => setRejectResourceTarget(null)}
+    onConfirm={(reason) => {
+      if (rejectResourceTarget) return submitResourceRejection(rejectResourceTarget, reason);
+    }}
+  />
  </>
  );
 }

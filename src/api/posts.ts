@@ -891,7 +891,7 @@ export async function createPost(payload: CreatePostPayload): Promise<Post> {
  permanentVideoUrl = await resolveMediaUrl(payload.videoUrl, 'videos');
  }
 
- const { data: authData } = await supabase.auth.getUser();
+ const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
  let authorId = authData?.user?.id;
  let authorName = authData?.user?.user_metadata?.full_name;
  let authorRole = authData?.user?.user_metadata?.role;
@@ -925,9 +925,7 @@ export async function createPost(payload: CreatePostPayload): Promise<Post> {
     authorRole === 'staff' ||
     profile?.role === 'admin' ||
     profile?.role === 'staff' ||
-    profile?.email?.toLowerCase().trim() === 'inememmanuel@gmail.com' ||
-    authData?.user?.email?.toLowerCase().trim() === 'inememmanuel@gmail.com' ||
-    (profile as any)?.admin_role === 'super_admin';
+    isSuperAdminIdentity({ email: profile?.email || authData?.user?.email, adminRole: (profile as any)?.admin_role });
   const isVerified = isPrivilegedUser || profile?.verification_status === 'verified';
   if (!isVerified) {
     throw new Error('Only verified student accounts can publish forum posts and threads. Please verify your student status.');
@@ -1134,7 +1132,7 @@ export async function listPostComments(postId: string): Promise<PostComment[]> {
  const commentIds = (data ?? []).map((row: any) => row.id);
  let likedCommentIds = new Set<string>();
  if (commentIds.length > 0) {
- const { data: authData } = await supabase.auth.getUser();
+ const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
  const uid = authData?.user?.id;
  if (uid) {
  const { data: myLikes } = await supabase
@@ -1193,7 +1191,7 @@ export async function createPostComment(
 ): Promise<PostComment> {
  const commentId = generateUUID();
 
- const { data: authData } = await supabase.auth.getUser();
+ const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
  let authorId = authData?.user?.id;
  if (!authorId) {
  const stored = await getSessionUser();
@@ -1332,7 +1330,7 @@ export async function toggleCommentLike(postId: string, commentId: string, liked
  : c
  );
 
- const { data: authData } = await supabase.auth.getUser();
+ const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
  const userId = authData?.user?.id;
  if (userId) {
  if (liked) {

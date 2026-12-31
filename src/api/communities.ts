@@ -1,9 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { supabase } from './supabase';
 import { getSessionUser } from '../auth/tokenStorage';
 import { generateUUID } from '../utils/uuid';
 import { FORUM_COMMUNITIES } from '../constants/forumCommunities';
-import { resolveCampusReadScope } from '../utils/campusAccess';
+import { isSuperAdminIdentity, resolveCampusReadScope } from '../utils/campusAccess';
 import { getOwnProfileRow } from './profile';
 import { getSessionUserId } from './sessionUser';
 
@@ -176,8 +176,7 @@ export async function proposeCommunity(payload: ProposeCommunityPayload): Promis
   const profile = await getOwnProfileRow(userId);
 
   const isMasterAdmin =
-    profile?.email?.toLowerCase().trim() === 'inememmanuel@gmail.com' ||
-    authData?.user?.email?.toLowerCase().trim() === 'inememmanuel@gmail.com';
+    isSuperAdminIdentity({ email: profile?.email || authData?.user?.email, adminRole: (profile as any)?.admin_role });
   const isVerified =
     profile?.role === 'admin' ||
     profile?.role === 'staff' ||

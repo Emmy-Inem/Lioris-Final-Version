@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Modal, Platform, Pressable, ScrollView, View, KeyboardAvoidingView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { resizeImageForUpload, resizePickedAsset } from '@/utils/pickImage';
 import { useQuery } from '@tanstack/react-query';
@@ -18,6 +18,7 @@ import { listCommunities } from '@/api/communities';
 import { getFriendlyErrorMessage } from '@/utils/errors';
 import { useFeatureFlags } from '@/context/FeatureFlagsContext';
 import { useCampusScope } from '@/hooks/useCampusScope';
+import { isSuperAdminIdentity } from '@/utils/campusAccess';
 import { getMyProfile, markVerificationPending } from '@/api/profile';
 import { isUnverifiedPersonalUser } from '@/utils/verificationGate';
 import { ApplyForVerificationModal } from './ApplyForVerificationModal';
@@ -120,7 +121,7 @@ export function PublishThreadModal({ visible, onClose, onPublish }: PublishThrea
   const { isFeatureEnabled } = useFeatureFlags();
   const globalWorkspaceEnabled =
     isFeatureEnabled('global_workspace') && isFeatureEnabled('forum_global_scope');
-  const isAdmin = !!(user?.role === 'admin' || user?.actualRole === 'admin' || user?.isSuperAdmin || (user?.email && user.email.toLowerCase().trim() === 'inememmanuel@gmail.com'));
+  const isAdmin = !!(user?.role === 'admin' || user?.actualRole === 'admin' || isSuperAdminIdentity(user));
   const { campusCode, homeInstitutionCode } = useCampusScope();
   const effectiveCampus = (campusCode && campusCode !== 'GLOBAL') ? campusCode : homeInstitutionCode;
   const toast = useToast();

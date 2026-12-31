@@ -9,43 +9,49 @@ import { Platform } from'react-native';
  * On Android/Web we load Inter explicitly via @expo-google-fonts/inter
  * (see src/theme/useLoadFonts.ts) and reference it by family name below.
  */
+const WEB_INTER_STACK = 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
 export const fontFamily = Platform.select({
  ios: undefined, // undefined -> RN falls back to the system font (SF Pro)
  android: 'Inter_400Regular',
+ web: WEB_INTER_STACK,
  default: 'Inter_400Regular',
 });
 
 export const fontFamilyMedium = Platform.select({
  ios: undefined,
  android: 'Inter_500Medium',
+ web: WEB_INTER_STACK,
  default: 'Inter_500Medium',
 });
 
 export const fontFamilySemiBold = Platform.select({
  ios: undefined,
  android: 'Inter_600SemiBold',
+ web: WEB_INTER_STACK,
  default: 'Inter_600SemiBold',
 });
 
 export const fontFamilyBold = Platform.select({
  ios: undefined,
  android: 'Inter_700Bold',
+ web: WEB_INTER_STACK,
  default: 'Inter_700Bold',
 });
 
-// iOS still benefits from an explicit weight since `undefined` family
-// falls back to San Francisco but needs `fontWeight` to pick the right cut.
+// iOS and Web use a single font family with numeric fontWeight to select the cut.
+// Android uses per-weight font files from @expo-google-fonts/inter.
 export const weightForPlatform = {
- regular: Platform.select({ ios: '400', default: undefined }) as
+ regular: Platform.select({ android: undefined, default: '400' }) as
  | '400'
  | undefined,
- medium: Platform.select({ ios: '500', default: undefined }) as
+ medium: Platform.select({ android: undefined, default: '500' }) as
  | '500'
  | undefined,
- semiBold: Platform.select({ ios: '600', default: undefined }) as
+ semiBold: Platform.select({ android: undefined, default: '600' }) as
  | '600'
  | undefined,
- bold: Platform.select({ ios: '700', default: undefined }) as
+ bold: Platform.select({ android: undefined, default: '700' }) as
  | '700'
  | undefined,
 };

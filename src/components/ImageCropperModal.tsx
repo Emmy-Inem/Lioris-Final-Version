@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import Slider from '@react-native-community/slider';
 import Svg, { Defs, Line, Mask, Rect, Circle } from 'react-native-svg';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from './AppText';
 import { AppButton } from './AppButton';

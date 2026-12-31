@@ -11,11 +11,11 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { openExternalUrl } from '@/utils/openExternalUrl';
-import { openGoogleCalendar } from '@/utils/calendar';
+import { downloadIcsFile, generateIcsContent, openGoogleCalendar } from '@/utils/calendar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { ScreenContainer } from './ScreenContainer';
 import { AppText } from './AppText';
@@ -581,48 +581,25 @@ export function EventDetailScreen() {
   async function handleExportIcs() {
     if (!event) return;
     haptics.light();
-    const toIcsUtc = (iso?: string | null, fallback?: Date) => {
-      const d = iso ? new Date(iso) : fallback ?? new Date();
-      const base = isNaN(d.getTime()) ? (fallback ?? new Date()) : d;
-      return base.toISOString().replace(/[-:]|\.\d{3}/g, '');
+    const payload = {
+      id: event.id,
+      title: event.title,
+      description: event.description,
+      location: event.location,
+      startAt: event.startAt,
+      endAt: event.endAt,
     };
-    const now = new Date();
-    const dtStamp = toIcsUtc(now.toISOString());
-    const dtStart = toIcsUtc(event.startAt, new Date(Date.now() + 86400000));
-    const dtEnd = toIcsUtc(event.endAt, new Date(Date.now() + 93600000));
-    const icsContent = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//Lioris Campus Platform//EN',
-      'CALSCALE:GREGORIAN',
-      'BEGIN:VEVENT',
-      `UID:${event.id}@lioris.app`,
-      `DTSTAMP:${dtStamp}`,
-      `DTSTART:${dtStart}`,
-      `DTEND:${dtEnd}`,
-      `SUMMARY:${event.title}`,
-      `DESCRIPTION:${event.description?.replace(/\n/g, ' ') ?? ''}`,
-      `LOCATION:${event.location}`,
-      `STATUS:CONFIRMED`,
-      'END:VEVENT',
-      'END:VCALENDAR',
-    ].join('\r\n');
-    const filename = `${event.title.replace(/\s+/g, '_')}.ics`;
 
-    if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
-      const link = document.createElement('a');
-      link.href = window.URL.createObjectURL(blob);
-      link.setAttribute('download', filename);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+    if (Platform.OS === 'web') {
+      await downloadIcsFile(payload);
       setIcsExported(true);
       setTimeout(() => setIcsExported(false), 3000);
       return;
     }
 
     try {
+      const icsContent = generateIcsContent(payload);
+      const filename = `${(event.title || 'event').replace(/[^a-zA-Z0-9_-]/g, '_')}.ics`;
       const { File, Paths } = await import('expo-file-system');
       const Sharing = await import('expo-sharing');
       if (!(await Sharing.isAvailableAsync())) {

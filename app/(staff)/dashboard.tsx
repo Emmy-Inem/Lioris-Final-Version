@@ -16,7 +16,7 @@ import { Badge } from '@/components/Badge';
 import { Avatar } from '@/components/Avatar';
 import { AnnouncementsWidget } from '@/components/AnnouncementsWidget';
 import { EventCard } from '@/components/EventCard';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from '@/theme/ThemeProvider';
 import { heroTextShadowStyle } from '@/theme/heroTextShadow';
 import { useAuth } from '@/auth/AuthContext';
@@ -242,9 +242,9 @@ export default function StaffDashboard() {
                   }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-                    <Ionicons name="shield-half" size={18} color="#EA580C" />
+                    <Ionicons name="shield-half" size={18} color={isDark ? '#FB923C' : '#EA580C'} />
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <AppText weight="bold" style={{ color: '#EA580C', fontSize: isDesktop ? 13.5 : 12.5 }}>
+                      <AppText weight="bold" style={{ color: isDark ? '#FB923C' : '#EA580C', fontSize: isDesktop ? 13.5 : 12.5 }}>
                         {openReportsCount} Pending Content Flag{openReportsCount > 1 ? 's' : ''}
                       </AppText>
                       <AppText variant="caption" tone="secondary" style={{ fontSize: isDesktop ? 11 : 10.5 }}>
@@ -272,9 +272,9 @@ export default function StaffDashboard() {
                   }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-                    <Ionicons name="document-text" size={18} color="#2563EB" />
+                    <Ionicons name="document-text" size={18} color={isDark ? '#93C5FD' : '#2563EB'} />
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <AppText weight="bold" style={{ color: '#2563EB', fontSize: isDesktop ? 13.5 : 12.5 }}>
+                      <AppText weight="bold" style={{ color: isDark ? '#93C5FD' : '#2563EB', fontSize: isDesktop ? 13.5 : 12.5 }}>
                         {pendingResourcesCount} Course Material{pendingResourcesCount > 1 ? 's' : ''} Awaiting Review
                       </AppText>
                       <AppText variant="caption" tone="secondary" style={{ fontSize: isDesktop ? 11 : 10.5 }}>

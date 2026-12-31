@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { FlatList, Modal, Pressable, TextInput, View, Platform, KeyboardAvoidingView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { AppText } from './AppText';
 import { Avatar } from './Avatar';

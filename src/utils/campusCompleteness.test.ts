@@ -6,8 +6,7 @@ const CAMPUS_CODES = ['UI', 'UNILAG', 'FUNAAB', 'UNN', 'OAU', 'CU', 'KDU', 'NOUN
 const REQUIRED_REGISTRIES = [
   'src/api/institutions.ts',
   'src/api/portalLinks.ts',
-  'src/api/campusMap.ts',
-  'src/api/weather.ts',
+  'src/data/campusLandmarks.ts',
   'src/data/departments.ts',
   'src/utils/verificationGate.ts',
 ];

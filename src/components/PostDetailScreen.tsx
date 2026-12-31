@@ -5,7 +5,7 @@ import { Image } from'expo-image';
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams, useSegments } from'expo-router'; 
 import { getFeedRoute } from '@/utils/notificationRouter';
-import { Ionicons } from'@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from'@tanstack/react-query';
 import { ScreenContainer } from'./ScreenContainer';
 import { AppHeader } from'./AppHeader';
@@ -292,13 +292,14 @@ export function PostDetailScreen() {
 
  // Poll state
  const [poll, setPoll] = useState(post?.poll ?? null);
+ const likeBusyRef = useRef(false);
 
  React.useEffect(() => {
    if (post) {
      setLiked(!!post.isLikedByMe);
      setLikesCount(post.likesCount);
      setPoll(post.poll ?? null);
-     setBookmarked(!!post.isBookmarkedByMe);
+     setBookmarked(isItemSavedSync('post', post.id) || !!post.isBookmarkedByMe);
    }
  }, [post]);
 
@@ -322,20 +323,23 @@ export function PostDetailScreen() {
  }, [comments]);
 
  async function handleToggleLike() {
-   if (!post) return;
+   if (!post || likeBusyRef.current) return;
+   likeBusyRef.current = true;
    haptics.light();
    const next = !liked;
    setLiked(next);
-   setLikesCount((prev) => prev + (next ? 1 : -1));
+   setLikesCount((prev) => Math.max(0, prev + (next ? 1 : -1)));
    try {
      await togglePostLike(post.id, next);
      queryClient.invalidateQueries({ queryKey: ['feed'] });
      queryClient.invalidateQueries({ queryKey: ['post', post.id] });
    } catch (err: any) {
      setLiked(!next);
-     setLikesCount((prev) => prev + (next ? -1 : 1));
+     setLikesCount((prev) => Math.max(0, prev + (next ? -1 : 1)));
      haptics.error();
      Alert.alert('Could not update', getFriendlyErrorMessage(err, 'Could not mark this thread as helpful. Please try again.'));
+   } finally {
+     likeBusyRef.current = false;
    }
  }
 

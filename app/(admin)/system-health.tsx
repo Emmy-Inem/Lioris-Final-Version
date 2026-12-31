@@ -22,7 +22,7 @@ import { SuperAdminGate } from '@/auth/SuperAdminGate';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useResponsive } from '@/hooks/useResponsive';
 import { fetchSystemHealth, cleanupOrphanedRecords, CLEANUP_DESCRIPTION, SystemHealthReport } from '@/api/systemHealth';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { supabase } from '@/api/supabase';
 import { haptics } from '@/utils/haptics';
 import { useToast } from '@/hooks/useToast';

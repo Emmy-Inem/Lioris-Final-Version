@@ -15,31 +15,34 @@ export function ReportedContentPreview({ report }: { report: Report }) {
   const isJob = report.targetType === 'job';
   const hasPreview = isPodPost || isListing || isJob;
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['reported-content', report.targetType, report.targetId],
     enabled: hasPreview,
     queryFn: async () => {
       if (isPodPost) {
-        const { data: row } = await supabase
+        const { data: row, error } = await supabase
           .from('study_group_posts')
           .select('title, body, kind, link_url, study_groups(name)')
           .eq('id', report.targetId)
           .maybeSingle();
+        if (error) throw error;
         return row as any;
       }
       if (isListing) {
-        const { data: row } = await supabase
+        const { data: row, error } = await supabase
           .from('marketplace_listings')
           .select('title, description, price_display, category, condition, seller:profiles(full_name)')
           .eq('id', report.targetId)
           .maybeSingle();
+        if (error) throw error;
         return row as any;
       }
-      const { data: row } = await supabase
+      const { data: row, error } = await supabase
         .from('jobs')
         .select('title, company, location, description, poster:profiles!jobs_poster_id_fkey(full_name)')
         .eq('id', report.targetId)
         .maybeSingle();
+      if (error) throw error;
       return row as any;
     },
   });
@@ -55,6 +58,13 @@ export function ReportedContentPreview({ report }: { report: Report }) {
     return (
       <AppText variant="bodySmall" tone="secondary">
         Loading the reported content…
+      </AppText>
+    );
+  }
+  if (isError) {
+    return (
+      <AppText variant="bodySmall" tone="critical" style={{ fontStyle: 'italic' }}>
+        Could not load reported content preview. Please retry or check permissions.
       </AppText>
     );
   }

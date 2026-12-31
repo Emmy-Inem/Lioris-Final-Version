@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 // Single source of truth for Forum communities/categories. Previously
 // CommunityFeedScreen (CAMPUS_SUB_FORUMS), PublishThreadModal

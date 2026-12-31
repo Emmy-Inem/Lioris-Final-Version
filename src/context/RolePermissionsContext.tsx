@@ -175,20 +175,23 @@ export function RolePermissionsProvider({ children }: { children: React.ReactNod
     [fetchPermissions],
   );
 
+  const contextValue = React.useMemo(
+    () => ({
+      records,
+      isLoading,
+      loadError,
+      hasPermission,
+      can,
+      togglePermission,
+      setPermission,
+      resetToDefaults,
+      refresh: fetchPermissions,
+    }),
+    [records, isLoading, loadError, hasPermission, can, togglePermission, setPermission, resetToDefaults, fetchPermissions],
+  );
+
   return (
-    <RolePermissionsContext.Provider
-      value={{
-        records,
-        isLoading,
-        loadError,
-        hasPermission,
-        can,
-        togglePermission,
-        setPermission,
-        resetToDefaults,
-        refresh: fetchPermissions,
-      }}
-    >
+    <RolePermissionsContext.Provider value={contextValue}>
       {children}
     </RolePermissionsContext.Provider>
   );

@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Alert, Pressable, ScrollView, Switch, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { AdminSectionTabs } from '@/components/admin/AdminSectionTabs';
 import { SuperAdminGate } from '@/auth/SuperAdminGate';
 import { ScreenContainer } from '@/components/ScreenContainer';

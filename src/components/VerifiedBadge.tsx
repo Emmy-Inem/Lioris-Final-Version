@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { AppText } from './AppText';
 import { AppButton } from './AppButton';
 import { useTheme } from '@/theme/ThemeProvider';

@@ -21,7 +21,7 @@ import { AppTutorialModal } from '@/components/AppTutorialModal';
 import { JobCard } from '@/components/JobCard';
 import { JobCardSkeletonList } from '@/components/Skeleton';
 import { EventCard } from '@/components/EventCard';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from '@/theme/ThemeProvider';
 import { heroTextShadowStyle } from '@/theme/heroTextShadow';
 import { useAuth } from '@/auth/AuthContext';

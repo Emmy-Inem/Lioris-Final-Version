@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import * as Clipboard from 'expo-clipboard';
 import { router, useSegments } from 'expo-router';
-import { Ionicons } from'@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from'@tanstack/react-query';
 import { SolidCard } from'./SolidCard';
 import { AppText } from'./AppText';

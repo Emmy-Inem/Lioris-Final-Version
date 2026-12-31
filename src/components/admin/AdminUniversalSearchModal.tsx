@@ -10,7 +10,7 @@ import {
   Platform,
 } from 'react-native';
 import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useResponsive } from '@/hooks/useResponsive';
 import { AppText } from '@/components/AppText';
@@ -198,12 +198,12 @@ export function AdminUniversalSearchModal({ visible, onClose }: AdminUniversalSe
         const safeLike = escapePostgrestLike(trimmed);
         let postsQuery = supabase
           .from('posts')
-          .select('id, title, category, author_name, campus_code')
+          .select('id, title, category, campus_code, profiles:author_id(full_name)')
           .ilike('title', `%${safeLike}%`)
           .limit(5);
         let resourcesQuery = supabase
           .from('resources')
-          .select('id, title, course_code, file_format, campus_code')
+          .select('id, title, course_code, file_mime_type, resource_type, campus_code')
           .or(`title.ilike.%${safeLike}%,course_code.ilike.%${safeLike}%`)
           .limit(5);
 
@@ -585,7 +585,7 @@ export function AdminUniversalSearchModal({ visible, onClose }: AdminUniversalSe
                         {p.title}
                       </AppText>
                       <AppText variant="caption" tone="secondary">
-                        By {p.author_name || 'Member'} • {p.category || 'General'}
+                        By {p.profiles?.full_name || 'Member'} • {p.category || 'General'}
                       </AppText>
                     </View>
                     {p.campus_code && <Badge label={p.campus_code} tone="brand" />}
@@ -611,7 +611,8 @@ export function AdminUniversalSearchModal({ visible, onClose }: AdminUniversalSe
                         {r.title}
                       </AppText>
                       <AppText variant="caption" tone="secondary">
-                        {r.course_code ? `${r.course_code} • ` : ''}{r.file_format?.toUpperCase() || 'DOCUMENT'}
+                        {r.course_code ? `${r.course_code} • ` : ''}
+                        {(r.resource_type || r.file_mime_type?.split('/').pop() || 'DOCUMENT').toUpperCase()}
                       </AppText>
                     </View>
                     {r.campus_code && <Badge label={r.campus_code} tone="brand" />}

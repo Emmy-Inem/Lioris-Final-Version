@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Redirect, Tabs, useSegments } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { RoleGate } from '@/auth/RoleGate';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useResponsive } from '@/hooks/useResponsive';

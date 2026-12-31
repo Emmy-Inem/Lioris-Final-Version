@@ -4,7 +4,7 @@ import { useTheme } from'@/theme/ThemeProvider';
 import { AppText } from'./AppText';
 import { fontFamily, weightForPlatform } from'@/theme/typography';
 
-import { Ionicons } from'@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable } from'react-native';
 
 interface AppTextFieldProps extends TextInputProps {

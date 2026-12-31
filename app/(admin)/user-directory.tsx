@@ -3,7 +3,7 @@ import { AdminSectionTabs } from '@/components/admin/AdminSectionTabs';
 import { useAdminBadges } from '@/components/admin/useAdminBadges';
 import { Alert, FlatList, Modal, Pressable, ScrollView, View } from'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Ionicons } from'@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { ScreenContainer } from'@/components/ScreenContainer';
 import { AppHeader } from'@/components/AppHeader';
@@ -32,8 +32,10 @@ import {
  IMPERSONATION_REASON_MIN_LENGTH,
  MFA_REQUIRED_CODE,
  readEdgeFunctionError,
- verifyMfaCode,
 } from '@/api/auth';
+import { MfaStepUpModal } from '@/components/admin/MfaStepUpModal';
+import { AdminReasonModal } from '@/components/admin/AdminReasonModal';
+import { isSuperAdminIdentity } from '@/utils/campusAccess';
 import { listCampuses } from '@/api/institutions';
 import { usePullRefreshHandler } from '@/components/PullToRefresh';
 import { getUserDiagnostics, UserDiagnostics } from '@/api/adminDiagnostics';
@@ -233,18 +235,13 @@ export default function UserDirectoryScreen() {
 
  // Impersonation reason prompt (Alert.prompt is iOS-only, so use an inline modal)
  const [impersonateTarget, setImpersonateTarget] = useState<DirectoryUser | null>(null);
- const [impersonateReason, setImpersonateReason] = useState('');
 
  // Admin actions that the server gates behind two-factor (an admin who enrolled an authenticator
  // is asked for the 6-digit code, then the action is retried automatically).
  const [mfaPrompt, setMfaPrompt] = useState<{ title: string; retry: () => Promise<void> } | null>(null);
- const [mfaCode, setMfaCode] = useState('');
- const [mfaError, setMfaError] = useState<string | null>(null);
- const [mfaChecking, setMfaChecking] = useState(false);
 
  // Account-deletion reason prompt: admin-delete-user requires a recorded reason (>= 10 chars).
  const [deleteTarget, setDeleteTarget] = useState<DirectoryUser | null>(null);
- const [deleteReason, setDeleteReason] = useState('');
  const [isDeleting, setIsDeleting] = useState(false);
 
  // Force-sign-out: revokes a user's refresh tokens everywhere via admin-force-signout.
@@ -549,7 +546,7 @@ export default function UserDirectoryScreen() {
     if (currentUser?.isCampusAdmin && (target.role === 'Admin' || (currentUser.campusCode && target.campus !== currentUser.campusCode))) {
       throw new Error('Campus Admins cannot suspend administrators or users outside their registered campus.');
     }
-    if ((target as any).adminRole === 'super_admin' || target.email?.toLowerCase().trim() === 'inememmanuel@gmail.com') {
+    if (isSuperAdminIdentity({ adminRole: target.adminRole, email: target.email })) {
       throw new Error('Super Administrators cannot be suspended.');
     }
  if (nextSuspended) {
@@ -836,7 +833,6 @@ export default function UserDirectoryScreen() {
  text: 'Continue',
  style: 'destructive',
  onPress: () => {
- setImpersonateReason('');
  setImpersonateTarget(target);
  },
  },
@@ -869,33 +865,7 @@ export default function UserDirectoryScreen() {
  }
 
  function promptForMfa(title: string, retry: () => Promise<void>) {
- setMfaCode('');
- setMfaError(null);
  setMfaPrompt({ title, retry });
- }
-
- async function submitMfaCode() {
- if (!mfaPrompt || mfaChecking) return;
- setMfaChecking(true);
- setMfaError(null);
- try {
- await verifyMfaCode(mfaCode);
- } catch (err: any) {
- haptics.error();
- const message: string = err?.message || 'That code was not accepted. Please try again.';
- setMfaError(
- /not set up/i.test(message)
- ? 'This action needs two-factor authentication, but it is not turned on for your account. Turn it on in Settings → Security, then try again.'
- : message,
- );
- setMfaChecking(false);
- return;
- }
- const retry = mfaPrompt.retry;
- setMfaPrompt(null);
- setMfaCode('');
- setMfaChecking(false);
- await retry();
  }
 
   async function handleWipeAccount(target: DirectoryUser) {
@@ -916,7 +886,6 @@ export default function UserDirectoryScreen() {
  style: 'destructive',
  onPress: () => {
  // Collect the audit reason in an inline modal (Alert.prompt is iOS-only).
- setDeleteReason('');
  setDeleteTarget(target);
  },
  },
@@ -974,7 +943,7 @@ export default function UserDirectoryScreen() {
    Alert.alert('Permission Denied', 'Campus Admins cannot sign out administrators or users outside their registered campus.');
    return;
  }
- if ((target as any).adminRole === 'super_admin' || target.email?.toLowerCase().trim() === 'inememmanuel@gmail.com') {
+ if (isSuperAdminIdentity({ adminRole: target.adminRole, email: target.email })) {
    if (!currentUser?.isSuperAdmin) {
      Alert.alert('Permission Denied', 'Super Administrators cannot be forced to sign out by campus admins.');
      return;
@@ -1001,7 +970,7 @@ export default function UserDirectoryScreen() {
    Alert.alert('Permission Denied', 'Campus Admins cannot sign out administrators or users outside their registered campus.');
    return;
  }
- if ((target as any).adminRole === 'super_admin' || target.email?.toLowerCase().trim() === 'inememmanuel@gmail.com') {
+ if (isSuperAdminIdentity({ adminRole: target.adminRole, email: target.email })) {
    if (!currentUser?.isSuperAdmin) {
      Alert.alert('Permission Denied', 'Super Administrators cannot be forced to sign out by campus admins.');
      return;
@@ -1687,108 +1656,50 @@ export default function UserDirectoryScreen() {
  </Modal>
 
  {/* Impersonation reason prompt */}
- <Modal visible={!!impersonateTarget} transparent animationType="fade" onRequestClose={() => setImpersonateTarget(null)}>
- <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: spacing.lg }}>
- <View style={{ backgroundColor: colors.surface, borderRadius: 20, padding: spacing.lg, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
- <AppText variant="h3" weight="bold" style={{ marginBottom: spacing.xs }}>
- Reason for Support Mode
- </AppText>
- <AppText tone="secondary" variant="bodySmall" style={{ marginBottom: spacing.md }}>
- {impersonateTarget ? `Viewing as ${impersonateTarget.fullName}. ` : ''}This reason is recorded in the audit log.
- </AppText>
- <AppTextField
- label="Reason (min. 10 characters)"
- value={impersonateReason}
- onChangeText={setImpersonateReason}
- placeholder="e.g. Support ticket #123 - cannot see enrolled courses"
- multiline
- numberOfLines={3}
+ <AdminReasonModal
+   visible={!!impersonateTarget}
+   title="Reason for Support Mode"
+   description={`${impersonateTarget ? `Viewing as ${impersonateTarget.fullName}. ` : ''}This reason is recorded in the audit log.`}
+   label={`Reason (min. ${IMPERSONATION_REASON_MIN_LENGTH} characters)`}
+   placeholder="e.g. Support ticket #123 - cannot see enrolled courses"
+   confirmLabel={isImpersonating ? 'Starting...' : 'View As User'}
+   confirmVariant="primary"
+   minLength={IMPERSONATION_REASON_MIN_LENGTH}
+   loading={isImpersonating}
+   onCancel={() => setImpersonateTarget(null)}
+   onConfirm={(reason) => {
+     if (impersonateTarget) return confirmImpersonate(impersonateTarget, reason);
+   }}
  />
- <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md }}>
- <View style={{ flex: 1 }}>
- <AppButton label="Cancel" variant="secondary" onPress={() => setImpersonateTarget(null)} fullWidth />
- </View>
- <View style={{ flex: 1 }}>
- <AppButton
- label={isImpersonating ? 'Starting...' : 'View As User'}
- onPress={() => impersonateTarget && confirmImpersonate(impersonateTarget, impersonateReason)}
- disabled={isImpersonating || impersonateReason.trim().length < IMPERSONATION_REASON_MIN_LENGTH}
- fullWidth
- />
- </View>
- </View>
- </View>
- </View>
- </Modal>
 
  {/* Two-factor step-up: shown when the server asks an enrolled admin to prove their authenticator code */}
- <Modal visible={!!mfaPrompt} transparent animationType="fade" onRequestClose={() => setMfaPrompt(null)}>
- <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: spacing.lg }}>
- <View style={{ backgroundColor: colors.surface, borderRadius: 20, padding: spacing.lg, maxWidth: 420, width: '100%', alignSelf: 'center' }}>
- <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.xs }}>
- <Ionicons name="shield-checkmark-outline" size={20} color={colors.brandPrimary} />
- <AppText variant="h3" weight="bold">{mfaPrompt?.title ?? 'Two-Factor Verification'}</AppText>
- </View>
- <AppText tone="secondary" variant="bodySmall" style={{ marginBottom: spacing.md }}>
- Enter the 6-digit code from your authenticator app to confirm it is really you. The action continues as soon as the code is accepted.
- </AppText>
- <AppTextField
- label="6-digit code"
- value={mfaCode}
- onChangeText={(v) => setMfaCode(v.replace(/\D/g, '').slice(0, 6))}
- placeholder="123456"
- keyboardType="number-pad"
- maxLength={6}
- autoFocus
- onSubmitEditing={submitMfaCode}
- error={mfaError ?? undefined}
+ <MfaStepUpModal
+   visible={!!mfaPrompt}
+   title={mfaPrompt?.title ?? 'Two-Factor Verification'}
+   onCancel={() => setMfaPrompt(null)}
+   onVerified={async () => {
+     const retry = mfaPrompt?.retry;
+     setMfaPrompt(null);
+     if (retry) await retry();
+   }}
  />
- <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md }}>
- <View style={{ flex: 1 }}>
- <AppButton label="Cancel" variant="secondary" onPress={() => setMfaPrompt(null)} fullWidth />
- </View>
- <View style={{ flex: 1 }}>
- <AppButton label="Verify" onPress={submitMfaCode} loading={mfaChecking} disabled={mfaCode.length !== 6} fullWidth />
- </View>
- </View>
- </View>
- </View>
- </Modal>
 
  {/* Account deletion reason prompt */}
- <Modal visible={!!deleteTarget} transparent animationType="fade" onRequestClose={() => setDeleteTarget(null)}>
- <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: spacing.lg }}>
- <View style={{ backgroundColor: colors.surface, borderRadius: 20, padding: spacing.lg, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
- <AppText variant="h3" weight="bold" style={{ marginBottom: spacing.xs }}>
- Reason for Deletion
- </AppText>
- <AppText tone="secondary" variant="bodySmall" style={{ marginBottom: spacing.md }}>
- {deleteTarget ? `Permanently deleting ${deleteTarget.fullName}. ` : ''}This reason is recorded in the audit log.
- </AppText>
- <AppTextField
- label="Reason (min. 10 characters)"
- value={deleteReason}
- onChangeText={setDeleteReason}
- placeholder="e.g. Verified erasure request received by email"
- multiline
- numberOfLines={3}
+ <AdminReasonModal
+   visible={!!deleteTarget}
+   title="Reason for Deletion"
+   description={`${deleteTarget ? `Permanently deleting ${deleteTarget.fullName}. ` : ''}This reason is recorded in the audit log.`}
+   label={`Reason (min. ${IMPERSONATION_REASON_MIN_LENGTH} characters)`}
+   placeholder="e.g. Verified erasure request received by email"
+   confirmLabel={isDeleting ? 'Deleting...' : 'Delete Forever'}
+   confirmVariant="danger"
+   minLength={IMPERSONATION_REASON_MIN_LENGTH}
+   loading={isDeleting}
+   onCancel={() => setDeleteTarget(null)}
+   onConfirm={(reason) => {
+     if (deleteTarget) return confirmWipeAccount(deleteTarget, reason);
+   }}
  />
- <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md }}>
- <View style={{ flex: 1 }}>
- <AppButton label="Cancel" variant="secondary" onPress={() => setDeleteTarget(null)} fullWidth />
- </View>
- <View style={{ flex: 1 }}>
- <AppButton
- label={isDeleting ? 'Deleting...' : 'Delete Forever'}
- onPress={() => deleteTarget && confirmWipeAccount(deleteTarget, deleteReason)}
- disabled={isDeleting || deleteReason.trim().length < IMPERSONATION_REASON_MIN_LENGTH}
- fullWidth
- />
- </View>
- </View>
- </View>
- </View>
- </Modal>
 
  {/* Provision New User Modal */}
  <Modal visible={createModalOpen} transparent animationType="slide"onRequestClose={() => setCreateModalOpen(false)}>

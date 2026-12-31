@@ -105,6 +105,7 @@ export class WebRTCCallSession implements IWebRTCCallSession {
 
       // Setup Remote Track Listener
       this.peerConnection.ontrack = (event: any) => {
+        if (this.isCleanedUp || !this.peerConnection) return;
         if (event.streams && event.streams[0]) {
           this.remoteStream = event.streams[0];
           this.config.onRemoteStream?.(this.remoteStream);
@@ -114,6 +115,7 @@ export class WebRTCCallSession implements IWebRTCCallSession {
 
       // Connection State Listener
       this.peerConnection.onconnectionstatechange = () => {
+        if (this.isCleanedUp || !this.peerConnection) return;
         const state = this.peerConnection.connectionState;
         if (state === 'connected') {
           this.config.onConnectionStateChange?.('connected');
@@ -126,6 +128,7 @@ export class WebRTCCallSession implements IWebRTCCallSession {
 
       // ICE Candidate Listener
       this.peerConnection.onicecandidate = (event: any) => {
+        if (this.isCleanedUp || !this.peerConnection) return;
         if (event.candidate && this.channel) {
           this.channel.send({
             type: 'broadcast',
@@ -343,20 +346,26 @@ export class WebRTCCallSession implements IWebRTCCallSession {
 
     try {
       if (this.channel) {
-        this.channel.send({
+        const ch = this.channel;
+        this.channel = null;
+        ch.send({
           type: 'broadcast',
           event: 'signal:hangup',
           payload: { senderId: this.config.userId },
         });
-        supabase.removeChannel(this.channel);
+        supabase.removeChannel(ch);
       }
     } catch {}
 
     this.releaseLocalStream();
 
     if (this.peerConnection) {
-      this.peerConnection.close();
+      const pc = this.peerConnection;
       this.peerConnection = null;
+      pc.ontrack = null;
+      pc.onconnectionstatechange = null;
+      pc.onicecandidate = null;
+      pc.close();
     }
 
     this.config.onConnectionStateChange?.('idle');

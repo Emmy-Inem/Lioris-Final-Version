@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState, forwardRef, useImperativeHandle } f
 import { Platform, View, StyleSheet, Pressable } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
 import { AppText } from '@/components/AppText';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 export interface TurnstileWidgetRef {
   reset: () => void;

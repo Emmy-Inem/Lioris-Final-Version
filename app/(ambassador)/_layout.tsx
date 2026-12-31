@@ -1,9 +1,11 @@
 import React from 'react';
-import { Tabs } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Redirect, Tabs, useSegments } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { AmbassadorGate } from '@/auth/AmbassadorGate';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useResponsive } from '@/hooks/useResponsive';
+import { useFeatureFlags } from '@/context/FeatureFlagsContext';
+import { PORTAL_ROUTE_FLAGS } from '@/constants/portalRouteFlags';
 import { DesktopShell } from '@/components/desktop/DesktopShell';
 import { FloatingLiquidGlassTabBar, FloatingLiquidGlassTabBarView } from '@/components/FloatingLiquidGlassTabBar';
 import { BlurredTabsHost } from '@/components/BlurredTabsHost';
@@ -11,6 +13,18 @@ import { BlurredTabsHost } from '@/components/BlurredTabsHost';
 export default function AmbassadorLayout() {
   const { colors } = useTheme();
   const { isDesktop } = useResponsive();
+  const { isFeatureEnabled } = useFeatureFlags();
+  const segments = useSegments();
+  const currentLeaf = segments[1] as string | undefined;
+  const requiredFlag = currentLeaf ? PORTAL_ROUTE_FLAGS[currentLeaf] : undefined;
+
+  if (requiredFlag && !isFeatureEnabled(requiredFlag)) {
+    return (
+      <AmbassadorGate>
+        <Redirect href={'/(ambassador)/dashboard' as any} />
+      </AmbassadorGate>
+    );
+  }
   const tabs = (
     <BlurredTabsHost renderTabBar={(p, t) => <FloatingLiquidGlassTabBarView {...p} blurTarget={t} />}>
       <Tabs

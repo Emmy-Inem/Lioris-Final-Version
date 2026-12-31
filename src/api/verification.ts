@@ -4,6 +4,7 @@ import { supabase } from './supabase';
 import { getSessionUser } from '../auth/tokenStorage';
 import { generateUUID } from '../utils/uuid';
 import { invalidateProfileCache } from './profile';
+import { registerSessionCacheClearer } from '../utils/sessionCaches';
 
 export interface VerificationRequest {
  id: string;
@@ -99,6 +100,10 @@ function documentKindForPath(path: string): VerificationDocumentKind {
  * Returns null when the request carries no document at all. Throws with a reviewer-facing message
  * when a document is referenced but cannot be opened.
  */
+// Short in-memory cache for signed verification document URLs (cleared on sign-out)
+const verificationUrlCache = new Map<string, { url: string; expiresAt: number }>();
+registerSessionCacheClearer('verification-urls', () => verificationUrlCache.clear());
+
 export async function getVerificationDocumentUrl(
  request: Pick<VerificationRequest, 'documentStoragePath' | 'documentPhotoUri'>,
  expiresInSeconds = 300,
@@ -107,6 +112,16 @@ export async function getVerificationDocumentUrl(
   resolveVerificationDocumentPath(request.documentStoragePath) ??
   resolveVerificationDocumentPath(request.documentPhotoUri);
  if (!path) return null;
+
+ const cached = verificationUrlCache.get(path);
+ if (cached && cached.expiresAt > Date.now() + 15_000) {
+  return {
+   signedUrl: cached.url,
+   path,
+   kind: documentKindForPath(path),
+   expiresIn: Math.max(15, Math.floor((cached.expiresAt - Date.now()) / 1000)),
+  };
+ }
 
  const { data, error } = await supabase.storage
   .from(VERIFICATIONS_BUCKET)
@@ -117,6 +132,11 @@ export async function getVerificationDocumentUrl(
    'This document could not be opened. It may have been removed by the retention job, or your account may not have permission to read it.',
   );
  }
+
+ verificationUrlCache.set(path, {
+  url: data.signedUrl,
+  expiresAt: Date.now() + expiresInSeconds * 1000,
+ });
 
  return {
   signedUrl: data.signedUrl,

@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, Image, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
+import { Image } from 'expo-image';
 import { saveAttachment } from '@/utils/saveAttachment';
 import { useSegments } from 'expo-router';
 import { goBackOr } from '@/utils/goBack';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { resizePickedAsset } from '@/utils/pickImage';
 import * as DocumentPicker from 'expo-document-picker';
@@ -85,7 +86,9 @@ function ChatAttachment({ mediaUrl, isMe }: { mediaUrl: string; isMe: boolean })
         source={{ uri: url }}
         accessibilityLabel="Image shared in chat"
         style={{ width: 200, height: 150, borderRadius: 12, marginBottom: 6, backgroundColor: colors.divider }}
-        resizeMode="cover"
+        contentFit="cover"
+        cachePolicy="memory-disk"
+        recyclingKey={mediaUrl}
       />
     );
   }
@@ -200,13 +203,26 @@ export function ChatThread({ conversationId }: { conversationId: string }) {
   // A failed load is an error state (or a notice above the messages already on screen), never "Start your conversation".
   const messagesErrorMode = queryErrorMode({ isError: messagesFailed, data });
 
-  // Auto mark conversation as read when active
+  // Reset local composer/pending state whenever switching threads in the desktop split pane
   useEffect(() => {
-    if (conversationId) {
-      markConversationAsRead(conversationId);
-      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+    setDraft('');
+    setPending([]);
+    setReplyingTo(null);
+    setMessageLimit(MESSAGE_PAGE_SIZE);
+    skipAutoScrollFromCount.current = null;
+  }, [conversationId]);
+
+  // Auto mark conversation as read only when unread incoming messages exist
+  const hasUnreadIncoming = (data?.items ?? []).some(
+    (m) => m.senderId !== 'me' && (!user?.id || m.senderId !== user.id) && m.status !== 'read',
+  );
+  useEffect(() => {
+    if (conversationId && hasUnreadIncoming) {
+      markConversationAsRead(conversationId)
+        .then(() => queryClient.invalidateQueries({ queryKey: ['conversations'] }))
+        .catch(() => {});
     }
-  }, [conversationId, data?.items?.length]);
+  }, [conversationId, hasUnreadIncoming, data?.items?.length, queryClient]);
 
   // Scroll to bottom when new messages arrive
   useEffect(() => {

@@ -558,6 +558,7 @@ export interface MarketplaceListing {
  expiresAt?: string | null;
  /** Soft takedown by an admin/staff moderator (takedownListing) - excluded from the public browse feed but still visible, with its reason, in the seller's own "My Listings". */
  isRemoved?: boolean;
+ isSold?: boolean;
  takedownReason?: string | null;
 }
 

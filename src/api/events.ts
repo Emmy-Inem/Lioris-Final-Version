@@ -185,7 +185,7 @@ export async function listEvents(query: EventsQuery = {}): Promise<CampusEvent[]
       adminRole: adminRole || stored?.adminRole || authData?.user?.user_metadata?.admin_role,
       campusCode: inferredCampus || stored?.campusCode,
       email: authData?.user?.email || stored?.email,
-      isSuperAdmin: ((stored as any)?.isSuperAdmin ?? false) || authData?.user?.email?.toLowerCase().trim() === 'inememmanuel@gmail.com',
+      isSuperAdmin: ((stored as any)?.isSuperAdmin ?? false) || isSuperAdminIdentity({ email: authData?.user?.email }),
     };
     const isSuperAdmin = isSuperAdminIdentity(identity);
     userCampus = resolveCampusReadScope(identity, query.campusCode);
@@ -301,7 +301,7 @@ export async function listEvents(query: EventsQuery = {}): Promise<CampusEvent[]
 export async function getEvent(id?: string | null): Promise<CampusEvent | null> {
   if (!id) return null;
   try {
-    const { data: authData } = await supabase.auth.getUser();
+    const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
     const currentUserId = authData?.user?.id;
 
     let detailQuery = supabase
@@ -414,7 +414,7 @@ export async function createEvent(payload: CreateEventPayload): Promise<CampusEv
  permanentImageUrl = await resolveMediaUrl(payload.imageUrl, 'events');
  }
 
- const { data: authData } = await supabase.auth.getUser();
+ const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
  let organizerId = authData?.user?.id;
  if (!organizerId) {
  const stored = await getSessionUser();
@@ -435,9 +435,7 @@ export async function createEvent(payload: CreateEventPayload): Promise<CampusEv
  const isPrivilegedUser =
     profile?.role === 'admin' ||
     profile?.role === 'staff' ||
-    profile?.email?.toLowerCase().trim() === 'inememmanuel@gmail.com' ||
-    authData?.user?.email?.toLowerCase().trim() === 'inememmanuel@gmail.com' ||
-    (profile as any)?.admin_role === 'super_admin';
+    isSuperAdminIdentity({ email: profile?.email || authData?.user?.email, adminRole: (profile as any)?.admin_role });
   const isVerified = isPrivilegedUser || profile?.verification_status === 'verified';
  if (!isVerified) {
    throw new Error('Only verified student accounts can create and host campus events. Please verify your student status.');

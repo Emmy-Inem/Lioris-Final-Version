@@ -1,15 +1,14 @@
 import React, { useState, useMemo } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { router, useSegments } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScreenContainer } from './ScreenContainer';
 import { AppHeader } from './AppHeader';
 import { AppText } from './AppText';
-import { AppTextField } from './AppTextField';
-import { DepartmentPicker } from './DepartmentPicker';
+import { EditProfileModal } from './EditProfileModal';
 import { Avatar, avatarInitials } from './Avatar';
 import { SolidCard } from './SolidCard';
 import { AppButton } from './AppButton';
@@ -19,7 +18,7 @@ import { AmbassadorBadge } from './AmbassadorBadge';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useAuth } from '@/auth/AuthContext';
 import { useResponsive } from '@/hooks/useResponsive';
-import { endorseSkill, getMyProfile, getSkillEndorsements, markVerificationPending, removeEndorsement, updateMyProfile, updateProfileImages, uploadAvatarImage, uploadCoverImage } from '@/api/profile';
+import { endorseSkill, getMyProfile, getSkillEndorsements, markVerificationPending, removeEndorsement, updateProfileImages, uploadAvatarImage, uploadCoverImage } from '@/api/profile';
 import { deletePost, listMyDrafts, listMyPosts, listMyScheduled, publishDraft } from '@/api/posts';
 import { submitVerificationRequest } from '@/api/verification';
 import { ApplyForVerificationModal } from './ApplyForVerificationModal';
@@ -54,8 +53,6 @@ function scheduledLabel(iso?: string): string {
   return date.getTime() > Date.now() ? `Goes live ${when}` : `Was due ${when}`;
 }
 
-import { PROFILE_ACADEMIC_LEVELS } from '@/constants/academicLevels';
-
 export { PROFILE_ACADEMIC_LEVELS } from '@/constants/academicLevels';
 
 export function ProfileScreen({ extraRows }: { extraRows?: React.ReactNode }) {
@@ -73,19 +70,6 @@ export function ProfileScreen({ extraRows }: { extraRows?: React.ReactNode }) {
 
   // Edit profile state
   const [editModalOpen, setEditModalOpen] = useState(false);
-  const [editName, setEditName] = useState('');
-  const [editUsername, setEditUsername] = useState('');
-  const [editDepartment, setEditDepartment] = useState('');
-  const [editGradYear, setEditGradYear] = useState('');
-  const [editBio, setEditBio] = useState('');
-  const [editInterests, setEditInterests] = useState('');
-  const [editLinkedinUrl, setEditLinkedinUrl] = useState('');
-  const [editCompany, setEditCompany] = useState('');
-  const [editJobTitle, setEditJobTitle] = useState('');
-  const [editIndustry, setEditIndustry] = useState('');
-  const [editLocation, setEditLocation] = useState('');
-  const [editLevel, setEditLevel] = useState<string>('100L');
-  const [savingProfile, setSavingProfile] = useState(false);
   const [endorsingSkill, setEndorsingSkill] = useState<string | null>(null);
 
   const { data: profile } = useQuery({
@@ -249,69 +233,7 @@ export function ProfileScreen({ extraRows }: { extraRows?: React.ReactNode }) {
 
   function handleOpenEdit() {
     if (!profile) return;
-    setEditName(profile.fullName);
-    setEditUsername(profile.username || '');
-    setEditDepartment(profile.department ?? 'Computer Science');
-    setEditGradYear(profile.graduationYear ? String(profile.graduationYear) : '2026');
-    setEditBio(profile.bio ?? '');
-    setEditInterests((profile.interests ?? []).join(', '));
-    setEditLinkedinUrl(profile.linkedinUrl ?? '');
-    setEditCompany(profile.company ?? '');
-    setEditJobTitle(profile.jobTitle ?? '');
-    setEditIndustry(profile.industry ?? '');
-    setEditLocation(profile.location ?? '');
-    setEditLevel(profile.academicLevel || '100L');
     setEditModalOpen(true);
-  }
-
-  async function handleSaveProfile() {
-    if (!user) return;
-    const cleanUsername = editUsername.trim().toLowerCase().replace(/[^a-z0-9._]/g, '');
-    if (cleanUsername.length < 3) {
-      Alert.alert('Invalid Username', 'Username must be at least 3 characters long and contain only lowercase letters, numbers, dots, or underscores.');
-      return;
-    }
-    const trimmedLinkedin = editLinkedinUrl.trim();
-    if (trimmedLinkedin && !/^https:\/\/([a-z]{2,3}\.)?linkedin\.com\//i.test(trimmedLinkedin)) {
-      Alert.alert('Invalid LinkedIn URL', 'Please enter a full LinkedIn profile URL, e.g. https://www.linkedin.com/in/yourname');
-      return;
-    }
-    const trimmedGradYear = editGradYear.trim();
-    const parsedGradYear = trimmedGradYear ? Number(trimmedGradYear) : null;
-    if (trimmedGradYear && (!Number.isInteger(parsedGradYear) || parsedGradYear! < 1950 || parsedGradYear! > 2100)) {
-      Alert.alert('Invalid Graduation Year', 'Please enter a valid 4-digit year between 1950 and 2100.');
-      return;
-    }
-    setSavingProfile(true);
-    try {
-      const interestsArray = editInterests
-        .split(',')
-        .map((i) => i.trim())
-        .filter(Boolean);
-
-      await updateMyProfile(user.id, {
-        fullName: editName.trim(),
-        username: cleanUsername,
-        department: editDepartment.trim(),
-        academicLevel: editLevel,
-        graduationYear: parsedGradYear,
-        bio: editBio.trim(),
-        interests: interestsArray,
-        linkedinUrl: trimmedLinkedin || null,
-        company: editCompany.trim() || null,
-        jobTitle: editJobTitle.trim() || null,
-        industry: editIndustry.trim() || null,
-        location: editLocation.trim() || null,
-      });
-
-      await queryClient.invalidateQueries({ queryKey: ['profile'] });
-      setEditModalOpen(false);
-      Alert.alert('Profile Saved', 'Your public academic profile details have been updated.');
-    } catch (err: any) {
-      Alert.alert('Error', getFriendlyErrorMessage(err, 'Could not update profile details.'));
-    } finally {
-      setSavingProfile(false);
-    }
   }
 
   async function handleRemoveAvatar() {
@@ -393,6 +315,9 @@ export function ProfileScreen({ extraRows }: { extraRows?: React.ReactNode }) {
     } catch (err: any) {
       throw new Error(getFriendlyErrorMessage(err, kind === 'avatar' ? 'Could not upload the photo.' : 'Could not upload the cover photo.'));
     } finally {
+      if (Platform.OS === 'web' && typeof URL !== 'undefined' && result.previewUri?.startsWith('blob:')) {
+        try { URL.revokeObjectURL(result.previewUri); } catch {}
+      }
       setBusy(false);
     }
   }
@@ -1111,99 +1036,7 @@ export function ProfileScreen({ extraRows }: { extraRows?: React.ReactNode }) {
     </Modal>
 
     {/* Edit Profile Details Modal */}
-    <Modal visible={editModalOpen} transparent animationType="fade" onRequestClose={() => setEditModalOpen(false)}>
-      <KeyboardAvoidingView accessibilityViewIsModal
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center', padding: spacing.lg, paddingBottom: Math.max(insets.bottom, 16) }}
-      >
-        <Pressable style={StyleSheet.absoluteFill} onPress={() => setEditModalOpen(false)} />
-        <SolidCard style={{ width: '100%', maxWidth: 460, maxHeight: '85%' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md }}>
-            <AppText variant="h3" weight="bold">
-              Edit Profile
-            </AppText>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setEditModalOpen(false)} hitSlop={8} style={{ padding: 4 }}>
-              <Ionicons name="close" size={20} color={colors.textSecondary} />
-            </Pressable>
-          </View>
-
-          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flex: 1, width: '100%', maxHeight: 420 }}>
-            <AppTextField label="Full Name" value={editName} onChangeText={setEditName} placeholder="e.g. Adeyemi John" />
-            <AppTextField
-              label="Username"
-              value={editUsername}
-              onChangeText={(t) => setEditUsername(t.toLowerCase().replace(/[^a-z0-9._]/g, ''))}
-              autoCapitalize="none"
-              autoCorrect={false}
-              placeholder="e.g. adeyemi.dev"
-              helperText="Only lowercase letters, numbers, dots, and underscores."
-            />
-            <DepartmentPicker value={editDepartment || null} onChange={setEditDepartment} />
-            {user?.role !== 'alumni' && user?.role !== 'staff' ? (
-              <View style={{ marginBottom: spacing.md }}>
-                <AppText variant="caption" weight="medium" tone="secondary" style={{ marginBottom: 6 }}>
-                  Programme & Academic Standing
-                </AppText>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
-                  {PROFILE_ACADEMIC_LEVELS.map((lvl) => {
-                    const isSelected = editLevel === lvl;
-                    return (
-                      <Pressable
-                        key={lvl}
-                        onPress={() => setEditLevel(lvl)}
-                        style={{
-                          paddingHorizontal: 12,
-                          paddingVertical: 6,
-                          borderRadius: radius.pill,
-                          borderWidth: 1,
-                          borderColor: isSelected ? colors.brandPrimary : colors.border,
-                          backgroundColor: isSelected ? colors.pastelPrimaryBg : colors.surface,
-                        }}
-                      >
-                        <AppText
-                          variant="caption"
-                          weight={isSelected ? 'bold' : 'regular'}
-                          tone={isSelected ? 'brand' : 'secondary'}
-                        >
-                          {lvl}
-                        </AppText>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-            ) : null}
-            <AppTextField label="Graduation Year" value={editGradYear} onChangeText={setEditGradYear} keyboardType="numeric" />
-            <AppTextField label="Job Title" value={editJobTitle} onChangeText={setEditJobTitle} placeholder="e.g. Software Engineer" />
-            <AppTextField label="Company / Organization" value={editCompany} onChangeText={setEditCompany} placeholder="e.g. Paystack, UI Faculty" />
-            <AppTextField label="Industry" value={editIndustry} onChangeText={setEditIndustry} placeholder="e.g. Tech, Healthcare, Education" />
-            <AppTextField label="Location" value={editLocation} onChangeText={setEditLocation} placeholder="e.g. Lagos, Nigeria" />
-            <AppTextField label="Skills & Interests (comma-separated)" value={editInterests} onChangeText={setEditInterests} />
-            <AppTextField
-              label="LinkedIn URL"
-              value={editLinkedinUrl}
-              onChangeText={setEditLinkedinUrl}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-              placeholder="https://www.linkedin.com/in/yourname"
-              helperText="Optional. Shown on your profile so peers can connect with you."
-            />
-            <AppTextField label="Academic Bio" value={editBio} onChangeText={setEditBio} multiline numberOfLines={3} />
-          </ScrollView>
-
-          <View style={{ flexDirection: 'row', gap: spacing.sm, justifyContent: 'flex-end', marginTop: spacing.md }}>
-            <AppButton label="Cancel" variant="ghost" onPress={() => setEditModalOpen(false)} />
-            <AppButton
-              label="Save Changes"
-              loading={savingProfile}
-              disabled={!editName.trim() || editUsername.trim().length < 3}
-              onPress={handleSaveProfile}
-            />
-          </View>
-        </SolidCard>
-      </KeyboardAvoidingView>
-    </Modal>
+    <EditProfileModal visible={editModalOpen} profile={profile} onClose={() => setEditModalOpen(false)} />
 
  <ApplyForVerificationModal
  visible={verificationModalOpen}

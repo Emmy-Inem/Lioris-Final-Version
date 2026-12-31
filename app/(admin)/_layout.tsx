@@ -1,6 +1,6 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { RoleGate } from '@/auth/RoleGate';
 import { useAuth } from '@/auth/AuthContext';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -35,6 +35,7 @@ export default function AdminLayout() {
               elevation: 0,
               height: 0,
             },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
       }}
     >
       {/* The five groups (see src/components/admin/adminNav.ts). Each is one bottom tab; the pages

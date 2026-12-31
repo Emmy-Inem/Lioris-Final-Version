@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
@@ -209,25 +209,31 @@ export function useViewScope() {
     prevRoleRef.current = userRole;
   }, [userRole, queryClient, canExploreWorkspaces]);
 
-  function setScope(nextScope: ViewScope) {
+  const setScope = useCallback((nextScope: ViewScope) => {
     queryClient.setQueryData(VIEW_SCOPE_KEY, nextScope);
     persistScope(nextScope);
-  }
+  }, [queryClient]);
 
-  function setActiveCampusCode(campusCode?: string) {
+  const setActiveCampusCode = useCallback((campusCode?: string) => {
     const clean = (campusCode && campusCode !== 'GLOBAL' && campusCode !== 'ALL') ? campusCode : null;
     queryClient.setQueryData(ACTIVE_CAMPUS_KEY, clean as ActiveCampus);
     queryClient.setQueryData(VIEW_SCOPE_KEY, 'campus' as ViewScope);
     if (canExploreWorkspaces) persistAdminWorkspaceCampus(clean || undefined);
     else persistCampus(clean || undefined);
     persistScope('campus');
-  }
+  }, [queryClient, canExploreWorkspaces]);
 
-  return {
-    scope: canExploreWorkspaces ? scope ?? 'campus' : ('campus' as ViewScope),
-    setScope,
-    activeCampusCode: canExploreWorkspaces ? activeCampusCode : undefined,
-    setActiveCampusCode,
-    canExploreWorkspaces,
-  };
+  const resolvedScope = canExploreWorkspaces ? scope ?? 'campus' : ('campus' as ViewScope);
+  const resolvedCampus = canExploreWorkspaces ? activeCampusCode : undefined;
+
+  return useMemo(
+    () => ({
+      scope: resolvedScope,
+      setScope,
+      activeCampusCode: resolvedCampus,
+      setActiveCampusCode,
+      canExploreWorkspaces,
+    }),
+    [resolvedScope, setScope, resolvedCampus, setActiveCampusCode, canExploreWorkspaces],
+  );
 }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Redirect, Tabs, useSegments } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { RoleGate } from '@/auth/RoleGate';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -24,6 +24,7 @@ const ROUTE_FLAG: Record<string, string> = {
 };
 
 export default function AlumniLayout() {
+  const { colors } = useTheme();
   const { isDesktop } = useResponsive();
   const { isFeatureEnabled } = useFeatureFlags();
   const segments = useSegments();
@@ -40,6 +41,8 @@ export default function AlumniLayout() {
  tabBar={(props) => <FloatingLiquidGlassTabBar {...props} />}
  screenOptions={{
  headerShown: false,
+ tabBarActiveTintColor: colors.brandPrimary,
+ tabBarInactiveTintColor: colors.tabInactive,
  tabBarStyle: isDesktop
    ? { display: 'none' }
    : {
@@ -49,6 +52,7 @@ export default function AlumniLayout() {
        elevation: 0,
        height: 0,
      },
+ tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
  }}
  >
  <Tabs.Screen

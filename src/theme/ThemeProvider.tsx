@@ -105,17 +105,37 @@ function readStoredThemeModeSync(): ThemeMode {
  return 'system';
 }
 
+function readStoredAccentSync(): string | null {
+ try {
+ if (Platform.OS === 'web' && typeof localStorage !== 'undefined') {
+ return localStorage.getItem(ACCENT_COLOR_KEY) || null;
+ }
+ } catch {}
+ return null;
+}
+
+function readStoredFontScaleSync(): FontScale {
+ try {
+ if (Platform.OS === 'web' && typeof localStorage !== 'undefined') {
+ const parsed = Number(localStorage.getItem(FONT_SCALE_KEY));
+ if (FONT_SCALE_STEPS.some((s) => s.value === parsed)) return parsed as FontScale;
+ }
+ } catch {}
+ return 1;
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
  const systemScheme = useColorScheme();
- // On web the stored choice is read synchronously, so the very first frame already uses the right theme instead of
- // showing the system theme until the async storage read resolves (a dark flash for people who chose Light).
+ // On web the stored choices are read synchronously so the very first frame already uses the right theme,
+ // accent, and font scale without triggering a second root re-render on mount.
  const [themeMode, setThemeModeState] = useState<ThemeMode>(() => readStoredThemeModeSync());
- const [customAccent, setCustomAccentState] = useState<string | null>(null);
- const [fontScale, setFontScaleState] = useState<FontScale>(1);
+ const [customAccent, setCustomAccentState] = useState<string | null>(() => readStoredAccentSync());
+ const [fontScale, setFontScaleState] = useState<FontScale>(() => readStoredFontScaleSync());
  const { user } = useAuth();
  const { scope, activeCampusCode } = useViewScope();
 
  useEffect(() => {
+ if (Platform.OS === 'web') return;
  (async () => {
  const storedMode = await getStoredValue(THEME_MODE_KEY);
  if (storedMode === 'system' || storedMode === 'light' || storedMode === 'dark') {

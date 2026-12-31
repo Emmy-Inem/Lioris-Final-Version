@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { View, Modal, Pressable, Platform } from 'react-native';
 import { usePathname } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { AppText } from '@/components/AppText';
 import { AppButton } from '@/components/AppButton';
 import { GlassCard } from '@/components/GlassCard';

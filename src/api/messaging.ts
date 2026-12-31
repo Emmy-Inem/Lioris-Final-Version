@@ -132,7 +132,7 @@ async function loadChannelRows(currentUserId?: string): Promise<ChannelListRow[]
 
 export async function listConversations(): Promise<Conversation[]> {
   try {
-    const { data: authData } = await supabase.auth.getUser();
+    const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
     let currentUserId = authData?.user?.id;
     let currentUserName = authData?.user?.user_metadata?.full_name;
     if (!currentUserId) {
@@ -283,23 +283,27 @@ export async function archiveConversation(id: string): Promise<void> {
   // that user only. This depends on the `chat_channel_archives` table (with
   // RLS allowing a user to read/write only their own rows) being created via
   // migration `supabase_fix_audit_2026.sql`.
-  try {
-    const { data: authData } = await supabase.auth.getUser();
-    let currentUserId = authData?.user?.id;
-    if (!currentUserId) {
-      const stored = await getSessionUser();
-      if (stored?.id) currentUserId = stored.id;
-    }
+  const { data: sessionData } = await supabase.auth.getSession();
+  let currentUserId = sessionData?.session?.user?.id;
+  if (!currentUserId) {
+    const stored = await getSessionUser();
+    if (stored?.id) currentUserId = stored.id;
+  }
 
-    if (currentUserId) {
-      // Replace any older marker so archived_at is "now" (the list un-hides a chat that gets newer messages).
-      // archived_at is left to the column default (DEFAULT NOW()) so it is stamped by the server, the same clock
-      // as chat_messages.created_at it is compared with - a device clock that is off would hide or resurrect chats.
-      await supabase.from('chat_channel_archives').delete().eq('channel_id', id).eq('user_id', currentUserId);
-      await supabase.from('chat_channel_archives').insert({ channel_id: id, user_id: currentUserId });
-    }
-  } catch {
-    // Session fallback
+  if (currentUserId) {
+    // Replace any older marker so archived_at is "now" (the list un-hides a chat that gets newer messages).
+    // archived_at is left to the column default (DEFAULT NOW()) so it is stamped by the server, the same clock
+    // as chat_messages.created_at it is compared with - a device clock that is off would hide or resurrect chats.
+    const { error: deleteErr } = await supabase
+      .from('chat_channel_archives')
+      .delete()
+      .eq('channel_id', id)
+      .eq('user_id', currentUserId);
+    if (deleteErr) throw deleteErr;
+    const { error: insertErr } = await supabase
+      .from('chat_channel_archives')
+      .insert({ channel_id: id, user_id: currentUserId });
+    if (insertErr) throw insertErr;
   }
   localConversations = localConversations.filter((c) => c.id !== id);
   delete localMessages[id];
@@ -320,7 +324,7 @@ export async function getOrCreateConversationWithUser(
   );
   if (existing) return existing;
 
-  const { data: authData } = await supabase.auth.getUser();
+  const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
   let currentUserId = authData?.user?.id;
   if (!currentUserId) {
     const stored = await getSessionUser();
@@ -459,7 +463,7 @@ export async function listMessages(
     const data = (newestFirst ?? []).slice(0, limit).reverse();
 
     if (data && data.length > 0) {
-      const { data: authData } = await supabase.auth.getUser();
+      const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
       let currentUserId = authData?.user?.id;
       if (!currentUserId) {
         const stored = await getSessionUser();
@@ -532,7 +536,7 @@ export async function listMessages(
  * on the hot `chat_messages` table.
  */
 export async function deleteMessageForMe(messageId: string): Promise<void> {
-  const { data: authData } = await supabase.auth.getUser();
+  const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
   let currentUserId = authData?.user?.id;
   if (!currentUserId) {
     const stored = await getSessionUser();
@@ -614,7 +618,7 @@ export async function sendMessage(
   const now = new Date().toISOString();
 
   // Resolve authentic sender identity
-  const { data: authData } = await supabase.auth.getUser();
+  const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
   let currentSenderId = authData?.user?.id;
   if (!currentSenderId) {
     const stored = await getSessionUser();
@@ -688,7 +692,7 @@ export async function sendMessage(
 
 export async function markConversationAsRead(conversationId: string): Promise<void> {
   try {
-    const { data: authData } = await supabase.auth.getUser();
+    const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
     let currentUserId = authData?.user?.id;
     if (!currentUserId) {
       const stored = await getSessionUser();
@@ -717,7 +721,7 @@ export async function searchUsersToMessage(
   campusCode?: string,
 ): Promise<UserToMessage[]> {
   try {
-    const { data: authData } = await supabase.auth.getUser();
+    const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
     let currentUserId = authData?.user?.id;
     if (!currentUserId) {
       const stored = await getSessionUser();

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Redirect, router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAuth } from './AuthContext';
 import { useTheme } from '@/theme/ThemeProvider';
 import { AppText } from '@/components/AppText';

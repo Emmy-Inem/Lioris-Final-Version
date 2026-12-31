@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { OnboardingShell } from '@/components/OnboardingShell';
 import { AppButton } from '@/components/AppButton';
 import { AppText } from '@/components/AppText';

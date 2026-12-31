@@ -2,14 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as SecureStore from 'expo-secure-store';
 import { ScreenContainer } from './ScreenContainer';
 import { AppHeader } from './AppHeader';
 import { AppText } from './AppText';
 import { AppTextField } from './AppTextField';
-import { DepartmentPicker } from './DepartmentPicker';
+import { EditProfileModal } from './EditProfileModal';
 import { SolidCard } from './SolidCard';
 import { AppButton } from './AppButton';
 import { Avatar } from './Avatar';
@@ -27,7 +27,6 @@ import { useToast } from '@/context/ToastContext';
 import { useCampusScope } from '@/hooks/useCampusScope';
 import { deactivateMyAccount, deleteMyAccount, exportMyData, getMyProfile, updateMyProfile } from '@/api/profile';
 import { isUnverifiedPersonalUser } from '@/utils/verificationGate';
-import { PROFILE_ACADEMIC_LEVELS } from '@/constants/academicLevels';
 import { getMyNotificationPreferences, updateMyNotificationPreferences } from '@/api/notificationPreferences';
 import { listMyDevices, removeMyDevice, MyDevice } from '@/api/devices';
 import { registerForPushNotificationsAsync } from '@/notifications/push';
@@ -224,13 +223,6 @@ export function SettingsScreen() {
 
   const handleLogoutPrompt = () => {
     haptics.light();
-    if (Platform.OS === 'web') {
-      const confirmed = typeof window !== 'undefined' ? window.confirm('Are you sure you want to log out of your Lioris account?') : true;
-      if (confirmed) {
-        logout().then(() => router.replace('/(auth)/login'));
-      }
-      return;
-    }
     Alert.alert(
       'Log Out',
       'Are you sure you want to log out of your Lioris account?',
@@ -333,20 +325,6 @@ export function SettingsScreen() {
 
   // Edit profile modal state in Settings
   const [editProfileModalOpen, setEditProfileModalOpen] = useState(false);
-  const [editFullName, setEditFullName] = useState('');
-  const [editUsername, setEditUsername] = useState('');
-  const [editDepartment, setEditDepartment] = useState('');
-  const [editBio, setEditBio] = useState('');
-  const [editGraduationYear, setEditGraduationYear] = useState('');
-  const [editAcademicLevel, setEditAcademicLevel] = useState<string>('100L');
-  const [editIndustry, setEditIndustry] = useState('');
-  const [editCompany, setEditCompany] = useState('');
-  const [editJobTitle, setEditJobTitle] = useState('');
-  const [editLocation, setEditLocation] = useState('');
-  const [editLinkedinUrl, setEditLinkedinUrl] = useState('');
-  const [editInterests, setEditInterests] = useState('');
-  const [savingProfile, setSavingProfile] = useState(false);
-  const [editProfileError, setEditProfileError] = useState<string | null>(null);
 
   // Missing Settings states
   const [emailDigestAlerts, setEmailDigestAlerts] = useState(true);
@@ -561,7 +539,9 @@ export function SettingsScreen() {
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        window.URL.revokeObjectURL(url);
+        setTimeout(() => {
+          try { window.URL.revokeObjectURL(url); } catch {}
+        }, 1000);
       } else {
         const { File, Paths } = await import('expo-file-system');
         const Sharing = await import('expo-sharing');
@@ -853,82 +833,7 @@ export function SettingsScreen() {
 
   function handleOpenEditSettingsProfile() {
     if (!profile) return;
-    setEditFullName(profile.fullName || user?.fullName || '');
-    setEditUsername(profile.username || user?.fullName?.toLowerCase().replace(/[^a-z0-9]+/g, '.') || '');
-    setEditDepartment(profile.department || '');
-    setEditBio(profile.bio || '');
-    setEditGraduationYear(profile.graduationYear ? String(profile.graduationYear) : '');
-    setEditAcademicLevel(profile.academicLevel || '100L');
-    setEditIndustry(profile.industry || '');
-    setEditCompany(profile.company || '');
-    setEditJobTitle(profile.jobTitle || '');
-    setEditLocation(profile.location || '');
-    setEditLinkedinUrl(profile.linkedinUrl || '');
-    setEditInterests((profile.interests ?? []).join(', '));
-    setEditProfileError(null);
     setEditProfileModalOpen(true);
-  }
-
-  async function handleSaveSettingsProfile() {
-    const cleanUsername = editUsername.trim().toLowerCase().replace(/[^a-z0-9._]/g, '');
-    if (!editFullName.trim()) {
-      setEditProfileError('Full Name cannot be blank.');
-      return;
-    }
-    if (cleanUsername.length < 3) {
-      setEditProfileError('Username must be at least 3 characters (letters, numbers, dots, underscores).');
-      return;
-    }
-    const trimmedLinkedin = editLinkedinUrl.trim();
-    if (trimmedLinkedin && !/^https:\/\/([a-z]{2,3}\.)?linkedin\.com\//i.test(trimmedLinkedin)) {
-      setEditProfileError('Please enter a full LinkedIn profile URL, e.g. https://www.linkedin.com/in/yourname');
-      return;
-    }
-    const interestsArray = editInterests
-      .split(',')
-      .map((i) => i.trim())
-      .filter(Boolean);
-    const parsedYear = editGraduationYear.trim() ? Number(editGraduationYear.trim()) : null;
-    if (editGraduationYear.trim() && (!Number.isInteger(parsedYear) || parsedYear! < 1950 || parsedYear! > 2100)) {
-      setEditProfileError('Graduation year must be a valid year between 1950 and 2100.');
-      return;
-    }
-    setSavingProfile(true);
-    setEditProfileError(null);
-    try {
-      await updateMyProfile(user!.id, {
-        fullName: editFullName.trim(),
-        username: cleanUsername,
-        department: editDepartment.trim(),
-        bio: editBio.trim(),
-        linkedinUrl: trimmedLinkedin || null,
-        interests: interestsArray,
-        // Academic progression (level & graduation year) is the student's own to edit here, not
-        // just from the main Profile screen - mirrors the same picker/field ProfileScreenBase uses.
-        ...(user?.role === 'student'
-          ? {
-              academicLevel: editAcademicLevel,
-              graduationYear: parsedYear,
-            }
-          : {}),
-        ...(isSuperAdmin || user?.role === 'alumni'
-          ? {
-              graduationYear: parsedYear,
-              industry: editIndustry.trim() || null,
-              company: editCompany.trim() || null,
-              jobTitle: editJobTitle.trim() || null,
-              location: editLocation.trim() || null,
-            }
-          : {}),
-      });
-      await queryClient.invalidateQueries({ queryKey: ['profile'] });
-      setEditProfileModalOpen(false);
-      toast.success('Profile details updated successfully.');
-    } catch (err: any) {
-      setEditProfileError(err?.message || 'Failed to update profile.');
-    } finally {
-      setSavingProfile(false);
-    }
   }
 
   async function handleUploadResume() {
@@ -2445,209 +2350,11 @@ export function SettingsScreen() {
       />
       <WhatsNewModal visible={whatsNewModalOpen} onClose={() => setWhatsNewModalOpen(false)} />
       {/* Edit Profile Details Modal in Settings */}
-      <Modal
+      <EditProfileModal
         visible={editProfileModalOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setEditProfileModalOpen(false)}
-      >
-        <KeyboardAvoidingView accessibilityViewIsModal
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={{
-            flex: 1,
-            backgroundColor: 'rgba(0,0,0,0.6)',
-            justifyContent: 'center',
-            alignItems: 'center',
-            padding: spacing.md,
-            paddingBottom: Math.max(insets.bottom, 16),
-          }}
-        >
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setEditProfileModalOpen(false)} />
-          <View
-            style={{
-              backgroundColor: colors.surface,
-              borderRadius: 20,
-              padding: spacing.lg,
-              width: '100%',
-              maxWidth: 480,
-              gap: spacing.md,
-              borderWidth: 1,
-              borderColor: colors.border,
-            }}
-          >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                <Ionicons name="person-outline" size={20} color={colors.brandPrimary} />
-                <AppText variant="h3" weight="bold">
-                  Edit Profile Details
-                </AppText>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close"
-                onPress={() => setEditProfileModalOpen(false)}
-                hitSlop={8}
-                style={{ padding: 4 }}
-              >
-                <Ionicons name="close" size={20} color={colors.textSecondary} />
-              </Pressable>
-            </View>
-
-            {editProfileError && (
-              <AppText style={{ color: '#EF4444', fontSize: 12, lineHeight: 16 }}>
-                {editProfileError}
-              </AppText>
-            )}
-
-            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ maxHeight: 380 }}>
-              <View style={{ gap: spacing.sm }}>
-                <AppTextField
-                  label="Full Name"
-                  value={editFullName}
-                  onChangeText={setEditFullName}
-                  placeholder="e.g. Adeyemi John"
-                />
-                <AppTextField
-                  label="Username"
-                  value={editUsername}
-                  onChangeText={(t) => setEditUsername(t.toLowerCase().replace(/[^a-z0-9._]/g, ''))}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  placeholder="e.g. adeyemi.dev"
-                  helperText="Only lowercase letters, numbers, dots, and underscores."
-                />
-                <DepartmentPicker value={editDepartment || null} onChange={setEditDepartment} />
-                <AppTextField
-                  label="Academic Bio"
-                  value={editBio}
-                  onChangeText={setEditBio}
-                  multiline
-                  numberOfLines={3}
-                  placeholder="Tell classmates about your academic focus or projects..."
-                />
-                <AppTextField
-                  label="Skills & Interests (comma-separated)"
-                  value={editInterests}
-                  onChangeText={setEditInterests}
-                  placeholder="e.g. Machine Learning, Python, Robotics, Chess"
-                />
-                <AppTextField
-                  label="LinkedIn URL"
-                  value={editLinkedinUrl}
-                  onChangeText={setEditLinkedinUrl}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  keyboardType="url"
-                  placeholder="https://www.linkedin.com/in/yourname"
-                  helperText="Optional. Shown on your public profile and in directory listings."
-                />
-                {user?.role === 'student' && (
-                  <>
-                    <AppText variant="caption" weight="bold" tone="brand" style={{ letterSpacing: 0.8, marginTop: spacing.xs }}>
-                      ACADEMIC PROGRESSION
-                    </AppText>
-                    <View style={{ marginBottom: spacing.xs }}>
-                      <AppText variant="caption" weight="medium" tone="secondary" style={{ marginBottom: 6 }}>
-                        Programme & Academic Standing
-                      </AppText>
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
-                        {PROFILE_ACADEMIC_LEVELS.map((lvl) => {
-                          const isSelected = editAcademicLevel === lvl;
-                          return (
-                            <Pressable
-                              key={lvl}
-                              accessibilityRole="button"
-                              accessibilityLabel={`Set academic level to ${lvl}`}
-                              accessibilityState={{ selected: isSelected }}
-                              aria-pressed={isSelected}
-                              onPress={() => setEditAcademicLevel(lvl)}
-                              style={{
-                                paddingHorizontal: 12,
-                                paddingVertical: 6,
-                                borderRadius: radius.pill,
-                                borderWidth: 1,
-                                borderColor: isSelected ? colors.brandPrimary : colors.border,
-                                backgroundColor: isSelected ? colors.pastelPrimaryBg : colors.surface,
-                              }}
-                            >
-                              <AppText
-                                variant="caption"
-                                weight={isSelected ? 'bold' : 'regular'}
-                                tone={isSelected ? 'brand' : 'secondary'}
-                              >
-                                {lvl}
-                              </AppText>
-                            </Pressable>
-                          );
-                        })}
-                      </ScrollView>
-                    </View>
-                    <AppTextField
-                      label="Graduation Year"
-                      value={editGraduationYear}
-                      onChangeText={(t) => setEditGraduationYear(t.replace(/[^0-9]/g, '').slice(0, 4))}
-                      placeholder="e.g. 2026"
-                      keyboardType="numeric"
-                    />
-                  </>
-                )}
-                {(isSuperAdmin || user?.role === 'alumni') && (
-                  <>
-                    <AppText variant="caption" weight="bold" tone="brand" style={{ letterSpacing: 0.8, marginTop: spacing.xs }}>
-                      PROFESSIONAL DETAILS (shown in the Alumni Directory)
-                    </AppText>
-                    <AppTextField
-                      label="Graduation Year"
-                      value={editGraduationYear}
-                      onChangeText={(t) => setEditGraduationYear(t.replace(/[^0-9]/g, '').slice(0, 4))}
-                      placeholder="e.g. 2021"
-                      keyboardType="numeric"
-                    />
-                    <AppTextField
-                      label="Industry"
-                      value={editIndustry}
-                      onChangeText={setEditIndustry}
-                      placeholder="e.g. Software & Technology"
-                    />
-                    <AppTextField
-                      label="Company"
-                      value={editCompany}
-                      onChangeText={setEditCompany}
-                      placeholder="e.g. Acme Inc."
-                    />
-                    <AppTextField
-                      label="Job Title"
-                      value={editJobTitle}
-                      onChangeText={setEditJobTitle}
-                      placeholder="e.g. Software Engineer"
-                    />
-                    <AppTextField
-                      label="Location"
-                      value={editLocation}
-                      onChangeText={setEditLocation}
-                      placeholder="e.g. Lagos, Nigeria"
-                    />
-                  </>
-                )}
-              </View>
-            </ScrollView>
-
-            <View style={{ flexDirection: 'row', gap: spacing.sm, justifyContent: 'flex-end', paddingTop: spacing.xs }}>
-              <AppButton
-                label="Cancel"
-                variant="ghost"
-                onPress={() => setEditProfileModalOpen(false)}
-              />
-              <AppButton
-                label="Save Changes"
-                loading={savingProfile}
-                disabled={!editFullName.trim() || editUsername.trim().length < 3}
-                onPress={handleSaveSettingsProfile}
-              />
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+        profile={profile}
+        onClose={() => setEditProfileModalOpen(false)}
+      />
 
       <AppTutorialModal userId={user?.id} forceOpen={tutorialOpen} onClose={() => setTutorialOpen(false)} />
     </ScreenContainer>

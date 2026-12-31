@@ -13,6 +13,7 @@ import { assertUuid } from '../utils/postgrest';
 import { RpcError, throwIfRpcError } from '../utils/rpcErrors';
 import { uploadMediaFile } from './storage';
 import { getOwnProfileRow } from './profile';
+import { isSuperAdminIdentity } from '../utils/campusAccess';
 
 /**
  * Study pods client. Discovery and every change go through database functions (see
@@ -22,7 +23,7 @@ import { getOwnProfileRow } from './profile';
  */
 
 async function requireSession(): Promise<{ userId: string }> {
-  const { data } = await supabase.auth.getUser();
+  const { data: _sessionData } = await supabase.auth.getSession(); const data = { user: _sessionData?.session?.user ?? null };
   const id = data?.user?.id ?? (await getSessionUser())?.id;
   if (!id) throw new RpcError({ code: 'not_authenticated', message: 'Please sign in again to continue.' });
   return { userId: id };
@@ -136,8 +137,7 @@ export async function createStudyGroup(payload: CreateStudyGroupPayload): Promis
   const isPrivilegedUser =
     profile?.role === 'admin' ||
     profile?.role === 'staff' ||
-    profile?.email?.toLowerCase().trim() === 'inememmanuel@gmail.com' ||
-    (profile as any)?.admin_role === 'super_admin';
+    isSuperAdminIdentity({ email: profile?.email, adminRole: (profile as any)?.admin_role });
   const isVerified = isPrivilegedUser || profile?.verification_status === 'verified';
   if (!isVerified) {
     throw new Error('Only verified student accounts can create study pods. Please verify your student status.');

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SolidCard } from '@/components/SolidCard';
 import { AppText } from '@/components/AppText';
@@ -25,6 +25,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useAuth } from '@/auth/AuthContext';
 import { useSignedUrl } from '@/api/signedUrls';
+import { AdminReasonModal } from '@/components/admin/AdminReasonModal';
 
 function EventModerationThumbnail({
   coverImageUrl,
@@ -115,6 +116,7 @@ export function EventsModerationTab() {
  const [actingId, setActingId] = useState<string | null>(null);
  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
  const [bulkProcessing, setBulkProcessing] = useState(false);
+ const [revokeEventTarget, setRevokeEventTarget] = useState<CampusEvent | null>(null);
 
  // Edit / Create Modal State
  const [editModalOpen, setEditModalOpen] = useState(false);
@@ -340,38 +342,49 @@ export function EventsModerationTab() {
  }
  }
 
+ async function executeRevokeEvent(event: CampusEvent, revokeReason: string) {
+   haptics.medium();
+   setActingId(event.id);
+   try {
+     await revokeEventApproval(event.id, revokeReason || 'Administrative takedown from Event Moderation');
+     setRevokeEventTarget(null);
+     Alert.alert('Approval Revoked', `"${event.title}" has been taken down from public event listings.`);
+     queryClient.invalidateQueries({ queryKey: ['events'] });
+     await refetch();
+   } catch (err: any) {
+     haptics.error();
+     Alert.alert('Could not take the event down', err?.message || 'Nothing was changed. Please try again.');
+     await refetch();
+   } finally {
+     setActingId(null);
+   }
+ }
+
  async function handleToggleApproval(event: CampusEvent) {
  if (event.ticketType === 'paid' && event.paymentReviewStatus === 'pending' && event.approvalStatus !== 'approved') {
- // Approved together with its payment details, in the review.
  haptics.light();
  setFocusPaid(event.id);
  setSection('paid');
  return;
  }
+ const isApproved = event.approvalStatus !== 'rejected' && event.approvalStatus !== 'pending';
+ if (isApproved) {
+   haptics.medium();
+   setRevokeEventTarget(event);
+   return;
+ }
  haptics.medium();
  setActingId(event.id);
- const isApproved = event.approvalStatus !== 'rejected' && event.approvalStatus !== 'pending';
  try {
- if (isApproved) {
- let revokeReason = 'Administrative takedown from Event Moderation';
- if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.prompt === 'function') {
- const input = window.prompt(`Provide a reason for taking down "${event.title}":`, revokeReason);
- if (input === null) return;
- if (input.trim()) revokeReason = input.trim();
- }
- await revokeEventApproval(event.id, revokeReason);
- Alert.alert('Approval Revoked', `"${event.title}" has been taken down from public event listings.`);
- } else {
  await approveEvent(event.id);
  Alert.alert('Event Approved & Live', `"${event.title}" is now published to all student feeds.`);
- }
  queryClient.invalidateQueries({ queryKey: ['events'] });
  await refetch();
  } catch (err: any) {
  // approveEvent / revokeEventApproval throw when the database changed zero rows (no permission, or the
  // event is gone): say so instead of leaving an unhandled rejection and no feedback.
  haptics.error();
- Alert.alert(isApproved ? 'Could not take the event down' : 'Could not approve the event', err?.message || 'Nothing was changed. Please try again.');
+ Alert.alert('Could not approve the event', err?.message || 'Nothing was changed. Please try again.');
  await refetch();
  } finally {
  setActingId(null);
@@ -1151,6 +1164,18 @@ export function EventsModerationTab() {
  </View>
  </View>
  </Modal>
+ <AdminReasonModal
+   visible={!!revokeEventTarget}
+   title="Revoke Event Approval"
+   description={revokeEventTarget ? `Provide a reason for taking down "${revokeEventTarget.title}".` : undefined}
+   defaultValue="Administrative takedown from Event Moderation"
+   confirmLabel="Take Down"
+   loading={!!actingId}
+   onCancel={() => setRevokeEventTarget(null)}
+   onConfirm={(reason) => {
+     if (revokeEventTarget) return executeRevokeEvent(revokeEventTarget, reason);
+   }}
+ />
  </View>
  );
 }

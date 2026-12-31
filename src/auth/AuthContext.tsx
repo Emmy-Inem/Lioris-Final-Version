@@ -996,8 +996,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         polling = false;
       }
     };
-    void checkNow(); // baseline for change detection
-    const pollTimer = setInterval(checkNow, 60_000);
+    const isForeground = () => {
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        return document.visibilityState === 'visible';
+      }
+      return AppState.currentState === 'active';
+    };
+    const pollTimer = setInterval(() => {
+      if (isForeground()) void checkNow();
+    }, 60_000);
     const appStateSub = AppState.addEventListener('change', (state) => {
       if (state === 'active') void checkNow();
     });

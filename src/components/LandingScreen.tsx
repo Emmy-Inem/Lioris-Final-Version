@@ -9,7 +9,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -108,7 +108,7 @@ export function LandingScreen() {
       {Platform.OS === 'android' && (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? '#080E1A' : '#F6F8FB' }]} />
       )}
-      {/* Background Refraction Glow Blobs */}
+      {/* Background Soft Ambient Gradients (static radial gradients on web avoid GPU filter:blur(110px) jank) */}
       <View
         pointerEvents="none"
         style={{
@@ -118,8 +118,13 @@ export function LandingScreen() {
           width: Math.min(width * 0.7, 650),
           height: 480,
           borderRadius: 300,
-          backgroundColor: isDark ? 'rgba(26, 61, 255, 0.18)' : 'rgba(26, 61, 255, 0.12)',
-          ...(Platform.OS === 'web' ? { filter: 'blur(110px)' } : {}),
+          ...(Platform.OS === 'web'
+            ? ({
+                backgroundImage: isDark
+                  ? 'radial-gradient(circle, rgba(26, 61, 255, 0.22) 0%, rgba(26, 61, 255, 0) 70%)'
+                  : 'radial-gradient(circle, rgba(26, 61, 255, 0.14) 0%, rgba(26, 61, 255, 0) 70%)',
+              } as any)
+            : { backgroundColor: isDark ? 'rgba(26, 61, 255, 0.18)' : 'rgba(26, 61, 255, 0.12)' }),
           ...androidGlowBlur,
         }}
       />
@@ -132,8 +137,13 @@ export function LandingScreen() {
           width: Math.min(width * 0.6, 500),
           height: 420,
           borderRadius: 250,
-          backgroundColor: isDark ? 'rgba(240, 138, 46, 0.14)' : 'rgba(240, 138, 46, 0.10)',
-          ...(Platform.OS === 'web' ? { filter: 'blur(100px)' } : {}),
+          ...(Platform.OS === 'web'
+            ? ({
+                backgroundImage: isDark
+                  ? 'radial-gradient(circle, rgba(240, 138, 46, 0.16) 0%, rgba(240, 138, 46, 0) 70%)'
+                  : 'radial-gradient(circle, rgba(240, 138, 46, 0.12) 0%, rgba(240, 138, 46, 0) 70%)',
+              } as any)
+            : { backgroundColor: isDark ? 'rgba(240, 138, 46, 0.14)' : 'rgba(240, 138, 46, 0.10)' }),
           ...androidGlowBlur,
         }}
       />

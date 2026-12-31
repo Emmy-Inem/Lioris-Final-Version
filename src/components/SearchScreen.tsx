@@ -4,7 +4,7 @@ import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { goBackOr } from '@/utils/goBack';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScreenContainer } from './ScreenContainer';
 import { AppText } from './AppText';
 import { AppTextField } from './AppTextField';

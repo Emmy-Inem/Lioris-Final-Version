@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppText } from '../AppText';
 import { AppTextField } from '../AppTextField';
@@ -23,6 +23,7 @@ import {
   ratio,
   toCsv,
 } from '@/utils/paidEvents';
+import { downloadCsv } from '@/utils/csvExport';
 
 export interface DoorEvent {
   id: string;
@@ -58,6 +59,7 @@ function useWebQrScanner(active: boolean, onCode: (text: string) => void) {
     let stopped = false;
     let stream: MediaStream | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
+    let detecting = false;
     setError(null);
     (async () => {
       try {
@@ -67,15 +69,25 @@ function useWebQrScanner(active: boolean, onCode: (text: string) => void) {
           return;
         }
         const video = videoRef.current as HTMLVideoElement | null;
-        if (!video) return;
+        if (!video) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
         video.srcObject = stream;
         await video.play().catch(() => {});
+        if (stopped) {
+          video.srcObject = null;
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
         const Detector = (window as any).BarcodeDetector;
         const detector = new Detector({ formats: ['qr_code'] });
         timer = setInterval(async () => {
-          if (!video || video.readyState < 2) return;
+          if (stopped || detecting || !video || video.readyState < 2) return;
+          detecting = true;
           try {
             const found = await detector.detect(video);
+            if (stopped) return;
             const text: string | undefined = found?.[0]?.rawValue;
             if (!text) return;
             const now = Date.now();
@@ -85,16 +97,22 @@ function useWebQrScanner(active: boolean, onCode: (text: string) => void) {
             onCode(text);
           } catch {
             /* a frame that cannot be read is just skipped */
+          } finally {
+            detecting = false;
           }
         }, 350);
       } catch (e: any) {
-        setError(e?.name === 'NotAllowedError' ? 'Camera permission was refused. Allow it in the browser, or type the code.' : 'Could not start the camera. Type the code instead.');
+        if (!stopped) {
+          setError(e?.name === 'NotAllowedError' ? 'Camera permission was refused. Allow it in the browser, or type the code.' : 'Could not start the camera. Type the code instead.');
+        }
       }
     })();
     return () => {
       stopped = true;
       if (timer) clearInterval(timer);
       stream?.getTracks().forEach((t) => t.stop());
+      const video = videoRef.current as HTMLVideoElement | null;
+      if (video && video.srcObject) video.srcObject = null;
     };
   }, [active, supported, onCode]);
 
@@ -253,34 +271,14 @@ export function EventDoorDesk({
         a.department ?? '',
       ]),
     ];
-    const csvContent = `﻿${toCsv(rows)}`;
-    const filename = `${(event?.title ?? 'event').replace(/[^a-z0-9]+/gi, '_')}_attendance.csv`;
-
-    if (Platform.OS === 'web') {
-      if (typeof document === 'undefined') return;
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
-      const blobUrl = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-      return;
-    }
-
+    const csvContent = `\uFEFF${toCsv(rows)}`;
+    const baseName = `${(event?.title ?? 'event').replace(/[^a-z0-9]+/gi, '_')}_attendance`;
     try {
-      const { File, Paths } = await import('expo-file-system');
-      const Sharing = await import('expo-sharing');
-      if (!(await Sharing.isAvailableAsync())) {
-        toast.show('Sharing is not available on this device.');
-        return;
-      }
-      const file = new File(Paths.cache, filename);
-      file.create({ overwrite: true });
-      file.write(csvContent);
-      await Sharing.shareAsync(file.uri, { mimeType: 'text/csv' });
+      await downloadCsv(csvContent, baseName, {
+        successTitle: 'Attendance Exported',
+        successMessage: 'Attendance CSV download has started.',
+        shareTitle: 'Event Attendance CSV',
+      });
     } catch {
       haptics.error();
       toast.error('Could not export the attendance list.');

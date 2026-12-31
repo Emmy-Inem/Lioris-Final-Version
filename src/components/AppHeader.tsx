@@ -1,7 +1,7 @@
 import React, { useState } from'react';
 import { Alert, Platform, Pressable, StyleSheet, View } from'react-native';
 import { BlurView } from 'expo-blur';
-import { Ionicons } from'@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useSegments } from'expo-router';
 import { useQuery } from'@tanstack/react-query';
 import { AppText } from'./AppText';

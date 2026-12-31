@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScreenContainer } from './ScreenContainer';
 import { AppHeader } from './AppHeader';
 import { AppText } from './AppText';
@@ -22,7 +22,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { useAuth } from '@/auth/AuthContext';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useIsOfflinePaused } from '@/hooks/useIsOfflinePaused';
-import { listFeedPosts, listFeedPostsPage, createPost, notifyPostMentions } from '@/api/posts';
+import { listFeedPostsPage, createPost, notifyPostMentions } from '@/api/posts';
 import { dedupeById } from '@/utils/pagination';
 import { listMyJoinedCommunityIds, joinCommunity, leaveCommunity, DEFAULT_JOINED_COMMUNITY_IDS, getCommunityStatsMap } from '@/api/forumMemberships';
 import { listCommunities, proposeCommunity, listMyModeratedCommunityIds, ForumCommunityRecord } from '@/api/communities';
@@ -476,28 +476,14 @@ export function CommunityFeedScreen({ scope }: { scope: PostVisibilityScope }) {
    }
  };
 
- let posts = rawPosts ?? [];
- if (selectedChannel === 'Polls') {
- posts = posts.filter((p) => !!p.poll);
- }
-
-  // Pinned announcements always float to the top regardless of sort order -
-  // previously isPinned only drove a badge in ForumsModerationTab and had
-  // zero effect on the feed itself, so "pinning" a thread never actually
-  // pinned anything a student would see.
-  posts = [...posts].sort((a, b) => {
-    if (!!a.isPinned !== !!b.isPinned) return a.isPinned ? -1 : 1;
-    return sortBy === 'popular' ? b.likesCount - a.likesCount : b.createdAt.localeCompare(a.createdAt);
-  });
-
-  // Unfiltered-by-channel pool, used only to compute real per-community
-  // stats for the directory/sidebar (thread counts, active contributors) -
-  // replaces the fabricated membersCount/onlineCount numbers that used to
-  // be hardcoded on every community.
-  const { data: allCommunityPosts, isError: allPostsFailed } = useQuery({
-    queryKey: ['feed', scope, 'community-stats', viewScope, viewerInstitutionCode, showAllCampuses],
-    queryFn: () => listFeedPosts({ scope, viewScope, viewerInstitutionCode, includeAllCampuses: showAllCampuses, pageSize: 200 }),
-  });
+  // Pinned announcements always float to the top regardless of sort order.
+  const posts = React.useMemo(() => {
+    const filtered = selectedChannel === 'Polls' ? (rawPosts ?? []).filter((p) => !!p.poll) : (rawPosts ?? []);
+    return [...filtered].sort((a, b) => {
+      if (!!a.isPinned !== !!b.isPinned) return a.isPinned ? -1 : 1;
+      return sortBy === 'popular' ? b.likesCount - a.likesCount : b.createdAt.localeCompare(a.createdAt);
+    });
+  }, [rawPosts, selectedChannel, sortBy]);
 
   const { data: liveCommunityStats, isError: liveStatsFailed } = useQuery({
     queryKey: ['forum-communities-stats'],
@@ -508,20 +494,19 @@ export function CommunityFeedScreen({ scope }: { scope: PostVisibilityScope }) {
   const communityStats = React.useMemo(() => {
     // null = the figure could not be loaded (shown as a dash). A failed request must never read as a real zero.
     const stats = new Map<string, { threads: number | null; contributors: number | null; members: number | null }>();
-    const pool = allCommunityPosts ?? [];
-    const poolUnavailable = allPostsFailed && allCommunityPosts === undefined;
+    const pool = rawPosts ?? [];
     const liveUnavailable = liveStatsFailed && liveCommunityStats === undefined;
     for (const community of CHANNELS) {
       const matches = community.id === 'all' ? pool : pool.filter((p) => p.category === community.category);
       const liveStat = liveCommunityStats?.get(community.id);
       stats.set(community.id, {
-        threads: liveStat?.threads ?? (poolUnavailable ? null : matches.length),
-        contributors: poolUnavailable ? null : new Set(matches.map((p) => p.authorId)).size,
+        threads: liveStat?.threads ?? (liveUnavailable ? null : matches.length),
+        contributors: liveUnavailable && matches.length === 0 ? null : new Set(matches.map((p) => p.authorId)).size,
         members: liveStat?.members ?? (liveUnavailable ? null : community.id === 'all' ? (liveCommunityStats?.get('all')?.members ?? 0) : 0),
       });
     }
     return stats;
-  }, [allCommunityPosts, allPostsFailed, CHANNELS, liveCommunityStats, liveStatsFailed]);
+  }, [rawPosts, CHANNELS, liveCommunityStats, liveStatsFailed]);
   const fmtStat = (value: number | null | undefined): string => (value === null ? '—' : (value ?? 0).toLocaleString());
 
   // Top Trending Discussions - real engagement only. Previously fell back to

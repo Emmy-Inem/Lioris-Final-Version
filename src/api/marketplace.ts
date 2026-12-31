@@ -17,6 +17,7 @@ import { getInstitutionForEmail } from './institutions';
 import { hydrateSavedItems, isItemSavedSync, listSavedItems, toggleSavedItem } from './bookmarks';
 import { getOwnProfileRow } from './profile';
 import { isPermissionRefusal, refusalMessageFor } from '../utils/permissionErrors';
+import { isSuperAdminIdentity } from '../utils/campusAccess';
 
 // Listings this session has *successfully* written to Supabase, kept here
 // only so they render instantly before the next refetch. There are no
@@ -70,7 +71,7 @@ function filterListings(pool: MarketplaceListing[], query: MarketplaceQuery): Ma
 export async function listMarketplaceListings(query: MarketplaceQuery = {}): Promise<MarketplaceListing[]> {
  let hadSession = false;
  try {
- const { data: authData } = await supabase.auth.getUser();
+ const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
  hadSession = !!authData?.user?.id;
  let userCampus = query.campusCode;
  let userRole = 'student';
@@ -169,7 +170,7 @@ export async function listMarketplaceListings(query: MarketplaceQuery = {}): Pro
  * would currently see in the shared feed.
  */
 export async function listMyMarketplaceListings(): Promise<MarketplaceListing[]> {
- const { data: authData } = await supabase.auth.getUser();
+ const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
  let viewerId = authData?.user?.id;
  if (!viewerId) {
  const stored = await getSessionUser();
@@ -323,7 +324,7 @@ export async function createListing(payload: CreateListingPayload): Promise<Mark
  const permanentImagePaths = rawImages.length > 0 ? await Promise.all(rawImages.map(persistListingImage)) : [];
  const permanentImagePath = permanentImagePaths[0] ?? null;
 
- const { data: authData } = await supabase.auth.getUser();
+ const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
  if (authData?.user?.id) {
  sellerId = authData.user.id;
  sellerName = authData.user.user_metadata?.full_name || 'Campus Student';
@@ -349,9 +350,7 @@ export async function createListing(payload: CreateListingPayload): Promise<Mark
  const isPrivilegedUser =
     profile?.role === 'admin' ||
     profile?.role === 'staff' ||
-    profile?.email?.toLowerCase().trim() === 'inememmanuel@gmail.com' ||
-    authData?.user?.email?.toLowerCase().trim() === 'inememmanuel@gmail.com' ||
-    (profile as any)?.admin_role === 'super_admin';
+    isSuperAdminIdentity({ email: profile?.email || authData?.user?.email, adminRole: (profile as any)?.admin_role });
   // Verified means verified BY THE SERVER (profiles.verification_status). An e-mail domain is never
   // treated as proof here: the database applies the same rule, so a client-side shortcut only
   // produced "you are verified" screens followed by permission errors.
@@ -360,7 +359,7 @@ export async function createListing(payload: CreateListingPayload): Promise<Mark
    throw new Error('Only verified students can create listings on the campus marketplace. Please verify your student status.');
  }
 
-  const isSuperAdmin = (profile as any)?.admin_role === 'super_admin' || profile?.email?.toLowerCase().trim() === 'inememmanuel@gmail.com' || authData?.user?.email?.toLowerCase().trim() === 'inememmanuel@gmail.com';
+  const isSuperAdmin = isSuperAdminIdentity({ email: profile?.email || authData?.user?.email, adminRole: (profile as any)?.admin_role });
   let campusCode = isSuperAdmin ? ((payload as any).campusCode || profile?.campus_code || 'GLOBAL') : (profile?.campus_code || 'GLOBAL');
  if (!campusCode) campusCode = 'GLOBAL';
 

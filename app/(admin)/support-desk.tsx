@@ -36,7 +36,7 @@ import {
 import { adminDirectVerifyUser } from '@/api/verification';
 import { adminTriggerPasswordReset, adminUpdateUserProfile } from '@/api/auth';
 import { supabase } from '@/api/supabase';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { haptics } from '@/utils/haptics';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/auth/AuthContext';

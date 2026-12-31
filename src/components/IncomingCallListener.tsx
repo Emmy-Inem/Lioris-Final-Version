@@ -1,15 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { useQuery } from '@tanstack/react-query';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useQueryClient } from '@tanstack/react-query';
 import { AppText } from './AppText';
 import { Avatar } from './Avatar';
 import { CallModal } from './CallModal';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useAuth } from '@/auth/AuthContext';
 import { useRealtimeChannel, RealtimeEvent } from '@/realtime/useRealtimeChannel';
-import { listConversations, sendMessage } from '@/api/messaging';
+import { sendMessage } from '@/api/messaging';
+import { Conversation } from '@/api/types';
 import { isCallMessage, extractCallDetails, CallDetails, CALL_DECLINED_MARKER } from '@/api/calling';
 import { isUserBlocked, isUserMuted } from '@/api/connections';
 import { haptics } from '@/utils/haptics';
@@ -45,21 +46,10 @@ export function IncomingCallListener() {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [incoming, setIncoming] = useState<IncomingCall | null>(null);
   const [activeCall, setActiveCall] = useState<IncomingCall | null>(null);
 
-  // The channels this user is actually a member of - reused from the same
-  // query every messages screen already keeps warm, rather than a second
-  // chat_channel_members lookup of our own.
-  const { data: conversations } = useQuery({
-    queryKey: ['conversations'],
-    queryFn: listConversations,
-    enabled: !!user,
-    staleTime: 10000,
-  });
-
-  const conversationsRef = useRef(conversations);
-  conversationsRef.current = conversations;
   const userIdRef = useRef(user?.id);
   userIdRef.current = user?.id;
   // Invitations already rung for, answered or dismissed. An UPDATE of the same chat row used to ring again.
@@ -79,7 +69,9 @@ export function IncomingCallListener() {
     const ageMs = Date.now() - new Date(row.created_at ?? Date.now()).getTime();
     if (row.is_read === true || (Number.isFinite(ageMs) && ageMs > CALL_INVITE_MAX_AGE_MS)) return;
 
-    const conv = conversationsRef.current?.find((c) => c.id === row.channel_id);
+    // Read cached conversations on demand without forcing an eager app-wide listConversations() fetch on every screen.
+    const cachedConversations = queryClient.getQueryData<Conversation[]>(['conversations']);
+    const conv = cachedConversations?.find((c) => c.id === row.channel_id);
     // For a brand-new DM channel, Realtime can deliver the invite before ['conversations'] refetches.
     // RLS on chat_messages already guarantees this event belongs to a channel this user is a member of.
     const details = extractCallDetails(row.content, row.channel_id);
@@ -101,7 +93,7 @@ export function IncomingCallListener() {
       messageId,
       createdAt: typeof row.created_at === 'string' ? row.created_at : undefined,
     });
-  }, []);
+  }, [queryClient]);
 
   useRealtimeChannel(handleRealtimeEvent);
 

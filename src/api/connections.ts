@@ -43,7 +43,7 @@ export async function searchAlumniDirectory(
     }
 
     // Never suggest people to themselves.
-    const { data: authData } = await supabase.auth.getUser();
+    const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
     const currentUserId = authData?.user?.id;
     if (currentUserId) {
       q = q.neq('id', currentUserId);
@@ -131,7 +131,7 @@ export async function sendConnectionRequest(recipientId: string): Promise<Connec
  let senderId = 'me';
  let senderName = 'A campus member';
 
- const { data: authData } = await supabase.auth.getUser();
+ const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
  if (authData?.user?.id) {
  senderId = authData.user.id;
  } else {
@@ -242,7 +242,7 @@ export async function respondToConnectionRequest(
 ): Promise<Connection> {
  let responderName = 'A colleague';
 
- const { data: authData } = await supabase.auth.getUser();
+ const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
  const currentUserId = authData?.user?.id;
  if (currentUserId) {
  const { data: profile } = await supabase.from('profiles').select('full_name').eq('id', currentUserId).maybeSingle();
@@ -295,7 +295,7 @@ export async function respondToConnectionRequest(
 // Incoming connection requests inbox - PRD Section 13.1
 export async function listIncomingConnectionRequests(): Promise<IncomingConnectionRequest[]> {
  try {
- const { data: authData } = await supabase.auth.getUser();
+ const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
  let currentUserId = authData?.user?.id;
  if (!currentUserId) {
  const stored = await getSessionUser();
@@ -378,7 +378,7 @@ export function getBlockedUserIds(): string[] {
 export async function loadBlockedUserIds(): Promise<string[]> {
  const load = blockedUserIdsState.beginLoad();
  try {
- const { data: authData } = await supabase.auth.getUser();
+ const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
  if (authData?.user?.id) {
  const { data, error } = await supabase
  .from('user_blocks')
@@ -404,40 +404,48 @@ export function isUserBlocked(userId?: string | null): boolean {
 }
 
 export async function blockUser(userId: string, userName?: string): Promise<void> {
+ const wasBlocked = blockedUserIdsState.has(userId);
  blockedUserIdsState.add(userId);
  try {
- const { data: authData } = await supabase.auth.getUser();
- if (authData?.user?.id) {
- await supabase.from('user_blocks').upsert({
- blocker_id: authData.user.id,
+ const { data: authData } = await supabase.auth.getSession();
+ const myId = authData?.session?.user?.id || (await getSessionUser())?.id;
+ if (!myId) throw new Error('You must be signed in to block a user.');
+ const { error } = await supabase.from('user_blocks').upsert({
+ blocker_id: myId,
  blocked_id: userId,
  });
- }
+ if (error) throw error;
  const { recordAuditLogEntry } = await import('./auditLog');
  await recordAuditLogEntry({
  action: 'user_blocked',
  summary: `Blocked user ${userName || userId}. Content from this user is hidden from your feed and events.`,
  targetType: 'user',
  targetId: userId,
- });
+ }).catch(() => {});
  } catch (err) {
+ if (!wasBlocked) blockedUserIdsState.remove(userId);
  console.warn('[Connections] Block user backend error:', err);
+ throw err;
  }
 }
 
 export async function unblockUser(userId: string): Promise<void> {
+ const wasBlocked = blockedUserIdsState.has(userId);
  blockedUserIdsState.remove(userId);
  try {
- const { data: authData } = await supabase.auth.getUser();
- if (authData?.user?.id) {
- await supabase
+ const { data: authData } = await supabase.auth.getSession();
+ const myId = authData?.session?.user?.id || (await getSessionUser())?.id;
+ if (!myId) throw new Error('You must be signed in to unblock a user.');
+ const { error } = await supabase
  .from('user_blocks')
  .delete()
- .eq('blocker_id', authData.user.id)
+ .eq('blocker_id', myId)
  .eq('blocked_id', userId);
- }
+ if (error) throw error;
  } catch (err) {
+ if (wasBlocked) blockedUserIdsState.add(userId);
  console.warn('[Connections] Unblock user backend error:', err);
+ throw err;
  }
 }
 
@@ -455,7 +463,7 @@ export function isUserMuted(userId?: string | null): boolean {
 export async function loadMutedUserIds(): Promise<string[]> {
  const load = mutedUserIdsState.beginLoad();
  try {
- const { data: authData } = await supabase.auth.getUser();
+ const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
  if (authData?.user?.id) {
  const { data, error } = await supabase
  .from('user_mutes')
@@ -474,39 +482,47 @@ export async function loadMutedUserIds(): Promise<string[]> {
 }
 
 export async function muteUser(userId: string, _userName?: string): Promise<void> {
+ const wasMuted = mutedUserIdsState.has(userId);
  mutedUserIdsState.add(userId);
  try {
- const { data: authData } = await supabase.auth.getUser();
- if (authData?.user?.id) {
- await supabase.from('user_mutes').upsert({
- muter_id: authData.user.id,
+ const { data: authData } = await supabase.auth.getSession();
+ const myId = authData?.session?.user?.id || (await getSessionUser())?.id;
+ if (!myId) throw new Error('You must be signed in to mute a user.');
+ const { error } = await supabase.from('user_mutes').upsert({
+ muter_id: myId,
  muted_id: userId,
  });
- }
+ if (error) throw error;
  } catch (err) {
+ if (!wasMuted) mutedUserIdsState.remove(userId);
  console.warn('[Connections] Mute user backend error:', err);
+ throw err;
  }
 }
 
 export async function unmuteUser(userId: string): Promise<void> {
+ const wasMuted = mutedUserIdsState.has(userId);
  mutedUserIdsState.remove(userId);
  try {
- const { data: authData } = await supabase.auth.getUser();
- if (authData?.user?.id) {
- await supabase
+ const { data: authData } = await supabase.auth.getSession();
+ const myId = authData?.session?.user?.id || (await getSessionUser())?.id;
+ if (!myId) throw new Error('You must be signed in to unmute a user.');
+ const { error } = await supabase
  .from('user_mutes')
  .delete()
- .eq('muter_id', authData.user.id)
+ .eq('muter_id', myId)
  .eq('muted_id', userId);
- }
+ if (error) throw error;
  } catch (err) {
+ if (wasMuted) mutedUserIdsState.add(userId);
  console.warn('[Connections] Unmute user backend error:', err);
+ throw err;
  }
 }
 
 export async function checkConnectionStatus(targetUserId: string): Promise<'none' | 'pending' | 'accepted'> {
  try {
- const { data: authData } = await supabase.auth.getUser();
+ const { data: _sessionData } = await supabase.auth.getSession(); const authData = { user: _sessionData?.session?.user ?? null };
  const myId = authData?.user?.id || (await getSessionUser())?.id;
  if (!myId || myId === targetUserId) return 'none';
  assertUuid(myId, 'user id');
@@ -526,18 +542,18 @@ export async function checkConnectionStatus(targetUserId: string): Promise<'none
 }
 
 export async function deleteConnection(targetUserId: string): Promise<void> {
- try {
- const { data: authData } = await supabase.auth.getUser();
- const myId = authData?.user?.id || (await getSessionUser())?.id;
- if (!myId) return;
+ const { data: authData } = await supabase.auth.getSession();
+ const myId = authData?.session?.user?.id || (await getSessionUser())?.id;
+ if (!myId) throw new Error('You must be signed in to remove a connection.');
  assertUuid(myId, 'user id');
  assertUuid(targetUserId, 'user id');
 
- await supabase
+ const { error } = await supabase
  .from('connections')
  .delete()
  .or(`and(requester_id.eq.${myId},recipient_id.eq.${targetUserId}),and(requester_id.eq.${targetUserId},recipient_id.eq.${myId})`);
- } catch (err) {
- console.warn('[Connections] Delete connection error:', err);
+ if (error) {
+ console.warn('[Connections] Delete connection error:', error);
+ throw error;
  }
 }

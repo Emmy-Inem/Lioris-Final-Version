@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Pressable, Modal, ScrollView, Platform, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { SolidCard } from './SolidCard';
 import { GlassCard } from './GlassCard';
 import { AppText } from './AppText';

@@ -15,7 +15,7 @@ import { classifyQueryError, refetchFailedQueries } from '@/utils/queryError';
 // Overview hub, any of the safety screens) would otherwise only ever see
 // these numbers at the moment it mounted - the same staleness gap
 // MaintenanceGate's own 60s refetchInterval exists to avoid.
-const BADGE_REFETCH_INTERVAL_MS = 30_000;
+const BADGE_REFETCH_INTERVAL_MS = 60_000;
 
 export function useAdminBadges() {
   const { user } = useAuth();

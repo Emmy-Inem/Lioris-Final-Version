@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SolidCard } from '@/components/SolidCard';
 import { AppText } from '@/components/AppText';
@@ -21,6 +21,7 @@ import { recordAuditLogEntry } from '@/api/auditLog';
 import { useAuth } from '@/auth/AuthContext';
 import { haptics } from '@/utils/haptics';
 import { pickResourceFile, PickedResourceFile } from '@/utils/pickResourceFile';
+import { AdminReasonModal } from '@/components/admin/AdminReasonModal';
 
 const CATEGORIES: Resource['category'][] = ['Past Questions', 'Notes', 'Projects'];
 const LEVELS: Resource['academicLevel'][] = ['100L', '200L', '300L', '400L', '500L', 'Postgraduate'];
@@ -144,60 +145,27 @@ export function ResourcesModerationTab() {
  }
  }
 
+ const [rejectResourceTarget, setRejectResourceTarget] = useState<Resource | null>(null);
+
  function handleRejectConfirm(resource: Resource) {
- haptics.error();
- if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.prompt === 'function') {
- const reason = window.prompt(`Provide a reason for declining "${resource.title}":`, 'Did not meet quality standards.');
- if (reason === null) return;
- void (async () => {
- try {
- await rejectResource(resource.id, reason.trim() || 'Did not meet quality standards.');
- await queryClient.invalidateQueries({ queryKey: ['resources'] });
- await refetch();
- Alert.alert('Submission Rejected', 'The student has been notified with feedback.');
- } catch (err: any) {
- Alert.alert('Rejection Failed', err?.message || 'Could not decline this submission.');
+   haptics.error();
+   setRejectResourceTarget(resource);
  }
- })();
- return;
- }
- Alert.prompt
- ? Alert.prompt(
- 'Reject Submission',
- `Provide a reason for declining"${resource.title}":`,
- [
- { text: 'Cancel', style: 'cancel' },
- {
- text: 'Decline File',
- style: 'destructive',
- onPress: async (reason?: string) => {
- await rejectResource(resource.id, reason || 'Did not meet quality standards.');
- await queryClient.invalidateQueries({ queryKey: ['resources'] });
- await refetch();
- Alert.alert('Submission Rejected', 'The student has been notified with feedback.');
- },
- },
- ],
- 'plain-text',
- 'Incomplete solutions or unclear scans.',
- )
- : Alert.alert(
- 'Reject Submission?',
- `Decline"${resource.title}"by ${resource.authorName}?`,
- [
- { text: 'Cancel', style: 'cancel' },
- {
- text: 'Decline File',
- style: 'destructive',
- onPress: async () => {
- await rejectResource(resource.id, 'Did not meet quality standards.');
- await queryClient.invalidateQueries({ queryKey: ['resources'] });
- await refetch();
- Alert.alert('Submission Rejected', 'The file has been returned to the uploader.');
- },
- },
- ],
- );
+
+ async function executeRejectResource(resource: Resource, reason: string) {
+   setActingId(resource.id);
+   try {
+     await rejectResource(resource.id, reason || 'Did not meet quality standards.');
+     await queryClient.invalidateQueries({ queryKey: ['resources'] });
+     await refetch();
+     setRejectResourceTarget(null);
+     Alert.alert('Submission Rejected', 'The student has been notified with feedback.');
+   } catch (err: any) {
+     haptics.error();
+     Alert.alert('Rejection Failed', err?.message || 'Could not decline this submission.');
+   } finally {
+     setActingId(null);
+   }
  }
 
  async function handleSave() {
@@ -953,6 +921,18 @@ export function ResourcesModerationTab() {
       </View>
     </View>
   </Modal>
+  <AdminReasonModal
+    visible={!!rejectResourceTarget}
+    title="Reject Submission"
+    description={rejectResourceTarget ? `Provide a reason for declining "${rejectResourceTarget.title}".` : undefined}
+    defaultValue="Did not meet quality standards."
+    confirmLabel="Decline File"
+    loading={!!actingId}
+    onCancel={() => setRejectResourceTarget(null)}
+    onConfirm={(reason) => {
+      if (rejectResourceTarget) return executeRejectResource(rejectResourceTarget, reason);
+    }}
+  />
  </View>
  );
 }

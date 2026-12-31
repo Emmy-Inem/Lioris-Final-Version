@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { TextInput, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { AppText } from './AppText';
 import { AppTextField } from './AppTextField';
 import { useTheme } from '@/theme/ThemeProvider';

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, ScrollView, Alert, Pressable, Modal } from 'react-native';
 import { Link, router, useLocalSearchParams } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { AppText } from '@/components/AppText';
 import { AppTextField } from '@/components/AppTextField';

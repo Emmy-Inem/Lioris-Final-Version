@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { View, Pressable, TextInput, ScrollView } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { AppText } from '@/components/AppText';
 import { Badge } from '@/components/Badge';
 import { useTheme } from '@/theme/ThemeProvider';

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from'react';
 import { Pressable, View } from'react-native';
-import { Ionicons } from'@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { AppText } from'./AppText';
 import { SolidCard } from'./SolidCard';
 import { useTheme } from'@/theme/ThemeProvider';

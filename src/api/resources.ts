@@ -561,9 +561,7 @@ export async function createResource(
   const isPrivilegedUser =
     uploaderProfile?.role === 'admin' ||
     uploaderProfile?.role === 'staff' ||
-    uploaderProfile?.email?.toLowerCase().trim() === 'inememmanuel@gmail.com' ||
-    authData?.user?.email?.toLowerCase().trim() === 'inememmanuel@gmail.com' ||
-    (uploaderProfile as any)?.admin_role === 'super_admin';
+    isSuperAdminIdentity({ email: uploaderProfile?.email || authData?.user?.email, adminRole: (uploaderProfile as any)?.admin_role });
   // Verified = verified by the server (see profiles.verification_status); the database enforces the same rule.
   const isVerified = isPrivilegedUser || uploaderProfile?.verification_status === 'verified';
   if (!isVerified) {

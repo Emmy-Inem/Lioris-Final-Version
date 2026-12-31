@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useSegments } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { useQueryClient } from '@tanstack/react-query';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { AppText } from './AppText';
 import { Avatar } from './Avatar';
 import { UserTypeBadge } from './UserTypeBadge';
@@ -76,23 +77,29 @@ export function UserProfileModal({
  const [reportReason, setReportReason] = useState('');
  const [submittingReport, setSubmittingReport] = useState(false);
  const [reportError, setReportError] = useState<string | null>(null);
+ const queryClient = useQueryClient();
 
  useEffect(() => {
- if (visible && userId) {
+ if (!visible || !userId) return;
+ let cancelled = false;
  setFetchedProfile(null);
  setConnected(false);
  setProfileLoading(true);
  checkConnectionStatus(userId).then((status) => {
- setConnected(status === 'accepted' || status === 'pending');
+ if (!cancelled) setConnected(status === 'accepted' || status === 'pending');
  }).catch(() => {});
 
  getPublicProfile(userId)
  .then((p) => {
- if (p) setFetchedProfile(p);
+ if (!cancelled && p) setFetchedProfile(p);
  })
  .catch(() => {})
- .finally(() => setProfileLoading(false));
- }
+ .finally(() => {
+ if (!cancelled) setProfileLoading(false);
+ });
+ return () => {
+ cancelled = true;
+ };
  }, [visible, userId]);
 
  const effectiveName = fetchedProfile?.fullName || userName;
@@ -140,8 +147,15 @@ export function UserProfileModal({
  haptics.medium();
  if (connected) {
  setConnected(false);
- await deleteConnection(userId).catch(() => {});
+ try {
+ await deleteConnection(userId);
+ queryClient.invalidateQueries({ queryKey: ['connections'] });
  Alert.alert('Connection Removed', `You have disconnected from ${effectiveName}.`);
+ } catch (err: any) {
+ setConnected(true);
+ haptics.error();
+ Alert.alert('Could Not Disconnect', getFriendlyErrorMessage(err, 'Could not remove this connection. Please try again.'));
+ }
  return;
  }
 
@@ -149,10 +163,12 @@ export function UserProfileModal({
  try {
  await sendConnectionRequest(userId);
  setConnected(true);
+ queryClient.invalidateQueries({ queryKey: ['connections'] });
  haptics.success();
  Alert.alert('Connection Request Sent', `Invitation dispatched to ${effectiveName}. You will be notified when accepted.`);
- } catch {
- Alert.alert('Error', 'Could not send connection request.');
+ } catch (err: any) {
+ haptics.error();
+ Alert.alert('Error', getFriendlyErrorMessage(err, 'Could not send connection request.'));
  } finally {
  setConnecting(false);
  }
@@ -170,9 +186,19 @@ export function UserProfileModal({
  style: 'destructive',
  onPress: async () => {
  haptics.medium();
+ try {
  await blockUser(userId, effectiveName);
+ queryClient.invalidateQueries({ queryKey: ['feed'] });
+ queryClient.invalidateQueries({ queryKey: ['events'] });
+ queryClient.invalidateQueries({ queryKey: ['resources'] });
+ queryClient.invalidateQueries({ queryKey: ['marketplace'] });
+ queryClient.invalidateQueries({ queryKey: ['connections'] });
  Alert.alert('User Blocked', `Content from ${effectiveName} has been hidden from your feed.`);
  onClose();
+ } catch (err: any) {
+ haptics.error();
+ Alert.alert('Could Not Block User', getFriendlyErrorMessage(err, 'Could not block this user. Please try again.'));
+ }
  },
  },
  ],

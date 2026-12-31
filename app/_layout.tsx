@@ -28,7 +28,6 @@ import { addNotificationResponseListener } from '@/notifications/push';
 import { resolveNotificationRoute } from '@/utils/notificationRouter';
 import { addBreadcrumb } from '@/monitoring/breadcrumbs';
 
-import { loadBlockedUserIds, loadMutedUserIds } from '@/api/connections';
 import { AppLockOverlay } from '@/components/AppLockOverlay';
 import { IncomingCallListener } from '@/components/IncomingCallListener';
 
@@ -75,13 +74,6 @@ export default function RootLayout() {
  }, [fontsLoaded, fontError]);
 
  useEffect(() => {
-    loadBlockedUserIds().catch(() => {
-      // background load
-    });
-    loadMutedUserIds().catch(() => {
-      // background load
-    });
-
     if (Platform.OS !== 'web') return;
 
     if (typeof document !== 'undefined') {
@@ -352,6 +344,15 @@ export default function RootLayout() {
 
         const activeTag = targetEl.tagName.toLowerCase();
         if (activeTag === 'textarea' || activeTag === 'select') return;
+
+        // Fast-path: if already inside a known RNW vertical scroll container that can scroll in this direction,
+        // let native wheel scrolling handle it without calling getComputedStyle or querySelectorAll.
+        const fastScroller = targetEl.closest('.r-overflowY-156q2ks:not([data-horizontal-scroll="true"])') as HTMLElement | null;
+        if (fastScroller && fastScroller.scrollHeight > fastScroller.clientHeight + 1) {
+          const canScrollDown = e.deltaY > 0 && fastScroller.scrollTop + fastScroller.clientHeight < fastScroller.scrollHeight - 1;
+          const canScrollUp = e.deltaY < 0 && fastScroller.scrollTop > 0;
+          if (canScrollDown || canScrollUp) return;
+        }
 
         // Check if cursor is already inside a vertically scrollable element that can scroll in this direction
         let cur: HTMLElement | null = targetEl;

@@ -324,41 +324,42 @@ const FeatureFlagsContext = createContext<FeatureFlagsContextValue>({
   isLoading: false,
 });
 
+function readWebStoredFlagsSync(): Record<FeatureKey, boolean> | null {
+  if (!isWeb) return null;
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+    if (!raw) return null;
+    return { ...DEFAULT_FLAGS, ...JSON.parse(raw) };
+  } catch {
+    return null;
+  }
+}
+
 export function FeatureFlagsProvider({ children }: { children: React.ReactNode }) {
-  const [flags, setFlags] = useState<Record<FeatureKey, boolean>>(DEFAULT_FLAGS);
-  const [isLoading, setIsLoading] = useState(true);
+  const initialCached = React.useMemo(() => readWebStoredFlagsSync(), []);
+  const [flags, setFlags] = useState<Record<FeatureKey, boolean>>(initialCached ?? DEFAULT_FLAGS);
+  // On web, if we already have cached flags (or before any signed-in session exists), never block
+  // Landing/Login first paint behind an extra full-screen splash while refreshing remote flags in background.
+  const [isLoading, setIsLoading] = useState(!initialCached && !isWeb);
 
   useEffect(() => {
     let mounted = true;
 
-    // The whole app now waits behind isLoading (see AppShell in
-    // app/_layout.tsx) so nothing renders with the wrong DEFAULT_FLAGS.
-    // A failsafe timeout keeps a stalled network request from holding that
-    // gate open indefinitely - same pattern as the font-loading failsafe.
     const failsafe = setTimeout(() => {
       if (mounted) setIsLoading(false);
     }, 4000);
 
-    (async () => {
-      const cached = await getStoredFlags();
-      if (cached && mounted) {
-        try {
-          setFlags((prev) => ({ ...prev, ...JSON.parse(cached) }));
-        } catch {}
-      }
-    })();
+    if (!isWeb) {
+      (async () => {
+        const cached = await getStoredFlags();
+        if (cached && mounted) {
+          try {
+            setFlags((prev) => ({ ...prev, ...JSON.parse(cached) }));
+          } catch {}
+        }
+      })();
+    }
 
-    // platform_settings is only readable by the `authenticated` role (RLS).
-    // A single getSession()-then-fetch attempt still raced the client's own
-    // internal auth initialization often enough to matter: getSession()
-    // resolving doesn't guarantee the request layer has the JWT attached
-    // yet, and this effect only ran once, so a lost race meant the whole
-    // session stayed on all-enabled DEFAULT_FLAGS with no retry - some
-    // screens correctly picked up a later fix, others (e.g.
-    // CommunityFeedScreen's "Currently Threading") stayed stuck. Fetching
-    // from onAuthStateChange instead means the fetch only ever fires once
-    // Supabase itself has resolved auth state (it always emits an initial
-    // event, signed-in or signed-out, right after that resolves).
     const fetchRemoteFlags = async () => {
       try {
         const { data, error } = await supabase
@@ -387,7 +388,14 @@ export function FeatureFlagsProvider({ children }: { children: React.ReactNode }
     // SIGNED_IN whenever a minimized tab/PWA returns to the foreground), so the
     // fetch must run after the listener returns - awaiting supabase in here
     // deadlocks every later request.
-    const { data: authListener } = supabase.auth.onAuthStateChange(() => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session?.user) {
+        // platform_settings is RLS-restricted to authenticated users; signed-out visitors on Landing/Login
+        // should never wait on a doomed query.
+        clearTimeout(failsafe);
+        if (mounted) setIsLoading(false);
+        return;
+      }
       setTimeout(fetchRemoteFlags, 0);
     });
 

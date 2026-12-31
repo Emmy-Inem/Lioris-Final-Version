@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Platform, Pressable, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Alert, Pressable, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SolidCard } from '@/components/SolidCard';
 import { AppText } from '@/components/AppText';
@@ -13,6 +13,7 @@ import { listPendingJobs, approveJob, rejectJob } from '@/api/jobs';
 import { JobListing } from '@/api/types';
 import { recordAuditLogEntry } from '@/api/auditLog';
 import { haptics } from '@/utils/haptics';
+import { AdminReasonModal } from '@/components/admin/AdminReasonModal';
 
 export function JobsModerationTab() {
   const { colors, spacing } = useTheme();
@@ -20,6 +21,11 @@ export function JobsModerationTab() {
   const [actingId, setActingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkProcessing, setBulkProcessing] = useState(false);
+  const [rejectModalState, setRejectModalState] = useState<
+    | { mode: 'single'; job: JobListing }
+    | { mode: 'bulk'; jobs: JobListing[] }
+    | null
+  >(null);
 
   const { data: pendingJobs = [], isLoading, isError, error, refetch } = useQuery({
     queryKey: ['jobs', 'admin-pending'],
@@ -66,39 +72,22 @@ export function JobsModerationTab() {
 
   function handleRejectConfirm(job: JobListing) {
     haptics.error();
-    const doReject = async (reason?: string) => {
-      setActingId(job.id);
-      try {
-        await rejectJob(job.id, reason || 'Did not meet posting standards.');
-        await queryClient.invalidateQueries({ queryKey: ['jobs'] });
-        await refetch();
-        Alert.alert('Posting Rejected', 'The poster will see this was declined.');
-      } finally {
-        setActingId(null);
-      }
-    };
-    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.prompt === 'function') {
-      const reason = window.prompt(`Provide a reason for declining "${job.title}":`, 'Looks like spam or off-topic for this community.');
-      if (reason === null) return;
-      void doReject(reason.trim() || 'Did not meet posting standards.');
-      return;
-    }
-    if (Alert.prompt) {
-      Alert.prompt(
-        'Reject Posting',
-        `Provide a reason for declining "${job.title}":`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Reject', style: 'destructive', onPress: (reason?: string) => doReject(reason) },
-        ],
-        'plain-text',
-        'Looks like spam or off-topic for this community.',
-      );
-    } else {
-      Alert.alert('Reject Posting?', `Decline "${job.title}" from ${job.postedByName}?`, [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Reject', style: 'destructive', onPress: () => doReject() },
-      ]);
+    setRejectModalState({ mode: 'single', job });
+  }
+
+  async function executeSingleReject(job: JobListing, reason?: string) {
+    setActingId(job.id);
+    try {
+      await rejectJob(job.id, reason || 'Did not meet posting standards.');
+      await queryClient.invalidateQueries({ queryKey: ['jobs'] });
+      await refetch();
+      setRejectModalState(null);
+      Alert.alert('Posting Rejected', 'The poster will see this was declined.');
+    } catch (err: any) {
+      haptics.error();
+      Alert.alert('Rejection Failed', err?.message || 'Could not decline this posting. Please try again.');
+    } finally {
+      setActingId(null);
     }
   }
 
@@ -134,49 +123,29 @@ export function JobsModerationTab() {
     const targets = getSelectedJobs();
     if (targets.length === 0 || bulkProcessing) return;
     haptics.error();
-    const doReject = async (reason?: string) => {
-      setBulkProcessing(true);
-      let succeeded = 0;
-      let failed = 0;
-      for (const job of targets) {
-        try {
-          await rejectJob(job.id, reason || 'Did not meet posting standards.');
-          succeeded += 1;
-        } catch {
-          failed += 1;
-        }
+    setRejectModalState({ mode: 'bulk', jobs: targets });
+  }
+
+  async function executeBulkReject(targets: JobListing[], reason?: string) {
+    setBulkProcessing(true);
+    let succeeded = 0;
+    let failed = 0;
+    for (const job of targets) {
+      try {
+        await rejectJob(job.id, reason || 'Did not meet posting standards.');
+        succeeded += 1;
+      } catch {
+        failed += 1;
       }
-      await queryClient.invalidateQueries({ queryKey: ['jobs'] });
-      await refetch();
-      setBulkProcessing(false);
-      clearSelection();
-      if (failed > 0) haptics.error();
-      else haptics.success();
-      Alert.alert('Bulk Reject Complete', failed > 0 ? `${succeeded} rejected, ${failed} failed. Retry the failed ones individually.` : `${succeeded} posting${succeeded === 1 ? '' : 's'} rejected.`);
-    };
-    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.prompt === 'function') {
-      const reason = window.prompt(`Provide a reason for declining ${targets.length} posting${targets.length === 1 ? '' : 's'}:`, 'Looks like spam or off-topic for this community.');
-      if (reason === null) return;
-      void doReject(reason.trim() || 'Did not meet posting standards.');
-      return;
     }
-    if (Alert.prompt) {
-      Alert.prompt(
-        'Reject Postings',
-        `Provide a reason for declining ${targets.length} posting${targets.length === 1 ? '' : 's'}:`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Reject', style: 'destructive', onPress: (reason?: string) => doReject(reason) },
-        ],
-        'plain-text',
-        'Looks like spam or off-topic for this community.',
-      );
-    } else {
-      Alert.alert('Reject Postings?', `Decline ${targets.length} posting${targets.length === 1 ? '' : 's'}?`, [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Reject', style: 'destructive', onPress: () => doReject() },
-      ]);
-    }
+    await queryClient.invalidateQueries({ queryKey: ['jobs'] });
+    await refetch();
+    setBulkProcessing(false);
+    setRejectModalState(null);
+    clearSelection();
+    if (failed > 0) haptics.error();
+    else haptics.success();
+    Alert.alert('Bulk Reject Complete', failed > 0 ? `${succeeded} rejected, ${failed} failed. Retry the failed ones individually.` : `${succeeded} posting${succeeded === 1 ? '' : 's'} rejected.`);
   }
 
   return (
@@ -280,6 +249,27 @@ export function JobsModerationTab() {
           description="Every student and alumni posting has been reviewed."
         />
       ) : null}
+
+      <AdminReasonModal
+        visible={!!rejectModalState}
+        title={rejectModalState?.mode === 'bulk' ? 'Reject Postings' : 'Reject Posting'}
+        description={
+          rejectModalState?.mode === 'bulk'
+            ? `Provide a reason for declining ${rejectModalState.jobs.length} posting${rejectModalState.jobs.length === 1 ? '' : 's'}.`
+            : rejectModalState?.mode === 'single'
+            ? `Provide a reason for declining "${rejectModalState.job.title}".`
+            : undefined
+        }
+        defaultValue="Looks like spam or off-topic for this community."
+        confirmLabel="Reject"
+        loading={!!actingId || bulkProcessing}
+        onCancel={() => setRejectModalState(null)}
+        onConfirm={(reason) => {
+          if (!rejectModalState) return;
+          if (rejectModalState.mode === 'bulk') return executeBulkReject(rejectModalState.jobs, reason);
+          return executeSingleReject(rejectModalState.job, reason);
+        }}
+      />
     </View>
   );
 }

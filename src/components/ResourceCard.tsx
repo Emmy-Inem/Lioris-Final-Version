@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SolidCard } from './SolidCard';
 import { AppText } from './AppText';

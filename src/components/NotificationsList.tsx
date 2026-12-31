@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScreenContainer } from './ScreenContainer';
 import { AppHeader } from './AppHeader';
 import { AppText } from './AppText';
@@ -28,14 +28,14 @@ import { queryErrorMode, refetchFailedQueries, summarizeQueryErrors } from '@/ut
 
 const NOTIFICATION_ICONS: Record<
  AppNotification['type'],
- { icon: keyof typeof Ionicons.glyphMap; color: string }
+ { icon: keyof typeof Ionicons.glyphMap; lightColor: string; darkColor: string }
 > = {
- announcement: { icon: 'megaphone-outline', color: '#0B7A75' },
- system_announcement: { icon: 'notifications-outline', color: '#DC2626' },
- event: { icon: 'calendar-outline', color: '#137333' },
- message: { icon: 'chatbubble-outline', color: '#1A73E8' },
- moderation: { icon: 'shield-checkmark-outline', color: '#C5221F' },
- system: { icon: 'information-circle-outline', color: '#7C3AED' },
+ announcement: { icon: 'megaphone-outline', lightColor: '#0B7A75', darkColor: '#2DD4BF' },
+ system_announcement: { icon: 'notifications-outline', lightColor: '#DC2626', darkColor: '#F87171' },
+ event: { icon: 'calendar-outline', lightColor: '#137333', darkColor: '#4ADE80' },
+ message: { icon: 'chatbubble-outline', lightColor: '#1A73E8', darkColor: '#60A5FA' },
+ moderation: { icon: 'shield-checkmark-outline', lightColor: '#C5221F', darkColor: '#FCA5A5' },
+ system: { icon: 'information-circle-outline', lightColor: '#7C3AED', darkColor: '#C4B5FD' },
 };
 
 function formatNotificationTime(iso?: string) {
@@ -193,7 +193,7 @@ export function NotificationsScreen() {
               ]}
             >
               {/* Category Pastel Icon */}
-              <Ionicons name={meta.icon} size={20} color={meta.color} />
+              <Ionicons name={meta.icon} size={20} color={isDark ? meta.darkColor : meta.lightColor} />
 
               {/* Title & Body */}
               <View style={{ flex: 1 }}>

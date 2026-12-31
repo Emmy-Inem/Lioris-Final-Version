@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, TextInput, View } from 'react-native';
-import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useSegments } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScreenContainer } from './ScreenContainer';
 import { AppHeader } from './AppHeader';
 import { AppText } from './AppText';
@@ -113,16 +112,20 @@ export function MessagesListScreen() {
     }
   }
 
-  const filtered = (conversations ?? []).filter((c) => {
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      if (!c.participantName.toLowerCase().includes(q) && !(c.lastMessagePreview ?? '').toLowerCase().includes(q)) {
-        return false;
-      }
-    }
-    if (filter === 'unread') return c.unreadCount > 0;
-    return true;
-  });
+  const filtered = useMemo(
+    () =>
+      (conversations ?? []).filter((c) => {
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase();
+          if (!c.participantName.toLowerCase().includes(q) && !(c.lastMessagePreview ?? '').toLowerCase().includes(q)) {
+            return false;
+          }
+        }
+        if (filter === 'unread') return c.unreadCount > 0;
+        return true;
+      }),
+    [conversations, searchQuery, filter],
+  );
 
   const activeSelectedId = selectedConversationId ?? (filtered.length > 0 ? filtered[0].id : null);
 
@@ -307,7 +310,7 @@ export function MessagesListScreen() {
             }}
           >
             {activeSelectedId ? (
-              <ChatThread conversationId={activeSelectedId} />
+              <ChatThread key={activeSelectedId} conversationId={activeSelectedId} />
             ) : (
               <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl }}>
                 <View
@@ -464,9 +467,7 @@ export function MessagesListScreen() {
               maxToRenderPerBatch={10}
               contentContainerStyle={{ paddingBottom: 24, flexGrow: 1 }}
               renderItem={({ item }) => (
-                <Animated.View layout={LinearTransition} exiting={FadeOut.duration(200)}>
-                  <ConversationRow conversation={item} onArchive={() => handleArchive(item.id)} />
-                </Animated.View>
+                <ConversationRow conversation={item} onArchive={() => handleArchive(item.id)} />
               )}
               ListEmptyComponent={
                 conversationsErrorMode === 'blocking' ? (

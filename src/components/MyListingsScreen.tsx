@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 import { goBackOr } from '@/utils/goBack';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { ScreenContainer } from './ScreenContainer';
 import { AppText } from './AppText';
@@ -54,11 +54,11 @@ export function MyListingsScreen() {
   const errorMode = queryErrorMode({ isError, data: listings });
 
   const visible = (listings ?? []).filter((item) => {
-    if (filter === 'removed') return !!(item as any).isRemoved;
+    if (filter === 'removed') return !!item.isRemoved;
     // A removed listing is moderation history, not an active/sold one - keep
     // it out of those two tabs so it only ever shows under "Removed".
-    if (filter === 'active') return !(item as any).isSold && !(item as any).isRemoved;
-    if (filter === 'sold') return !!(item as any).isSold && !(item as any).isRemoved;
+    if (filter === 'active') return !item.isSold && !item.isRemoved;
+    if (filter === 'sold') return !!item.isSold && !item.isRemoved;
     return true;
   });
 
@@ -104,9 +104,9 @@ export function MyListingsScreen() {
             f.key === 'all'
               ? (listings ?? []).length
               : f.key === 'removed'
-              ? (listings ?? []).filter((item) => !!(item as any).isRemoved).length
+              ? (listings ?? []).filter((item) => !!item.isRemoved).length
               : (listings ?? []).filter(
-                  (item) => (f.key === 'sold') === !!(item as any).isSold && !(item as any).isRemoved,
+                  (item) => (f.key === 'sold') === !!item.isSold && !item.isRemoved,
                 ).length;
           return (
             <Pressable
@@ -161,7 +161,7 @@ export function MyListingsScreen() {
           contentContainerStyle={{ gap: spacing.md, paddingBottom: isDesktop ? 40 : 130 }}
           renderItem={({ item }) => (
             <View>
-              {(item as any).isRemoved ? (
+              {item.isRemoved ? (
                 <View
                   style={{
                     backgroundColor: `${colors.critical}15`,
@@ -172,9 +172,9 @@ export function MyListingsScreen() {
                   }}
                 >
                   <Badge label="Removed by moderation" tone="critical" />
-                  {(item as any).takedownReason ? (
+                  {item.takedownReason ? (
                     <AppText variant="caption" tone="secondary" style={{ fontSize: 11 }}>
-                      Reason: {(item as any).takedownReason}
+                      Reason: {item.takedownReason}
                     </AppText>
                   ) : null}
                 </View>

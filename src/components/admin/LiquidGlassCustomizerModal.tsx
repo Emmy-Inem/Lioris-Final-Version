@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Slider from '@react-native-community/slider';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useLiquidGlass } from '@/context/LiquidGlassContext';
@@ -78,7 +78,7 @@ export function LiquidGlassCustomizerModal({ visible, onClose }: LiquidGlassCust
           {/* Header */}
           <View style={styles.header}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Ionicons name="color-palette-outline" size={20} color="#2DD4BF" />
+              <Ionicons name="color-palette-outline" size={20} color={isDark ? '#2DD4BF' : '#0D9488'} />
               <View>
                 <Text style={[styles.title, { color: isDark ? '#FFFFFF' : '#0F172A' }]}>
                   Liquid Glass Studio

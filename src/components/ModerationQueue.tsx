@@ -2,7 +2,7 @@ import React, { useState } from'react';
 import { Alert, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from'@tanstack/react-query';
-import { Ionicons } from'@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { SolidCard } from'./SolidCard';
 import { AppText } from'./AppText';
 import { Badge } from'./Badge';
@@ -385,6 +385,24 @@ export function ModerationQueue({ institutionCode, emptyTitle = 'Queue is clear'
 
       queryClient.invalidateQueries({ queryKey: ['reports'] });
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['reported-content', report.targetType, report.targetId] });
+      if (shouldPurgeContent) {
+        if (report.targetType === 'post') {
+          queryClient.invalidateQueries({ queryKey: ['feed'] });
+          queryClient.invalidateQueries({ queryKey: ['post'] });
+          queryClient.invalidateQueries({ queryKey: ['post-comments'] });
+        } else if (report.targetType === 'event') {
+          queryClient.invalidateQueries({ queryKey: ['events'] });
+        } else if (report.targetType === 'marketplace_listing') {
+          queryClient.invalidateQueries({ queryKey: ['marketplace'] });
+        } else if (report.targetType === 'job') {
+          queryClient.invalidateQueries({ queryKey: ['jobs'] });
+        } else if (report.targetType === 'message') {
+          queryClient.invalidateQueries({ queryKey: ['messages'] });
+        } else if (report.targetType === 'pod_post') {
+          queryClient.invalidateQueries({ queryKey: ['study-groups'] });
+        }
+      }
       setActionModalReport(null);
       setAdminModNote('');
       Alert.alert('Moderation Action Applied', `${actionLabel}. Decision logged to the public campus audit ledger.`);
