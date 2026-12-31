@@ -15,7 +15,7 @@ export default function AmbassadorLayout() {
   const { isDesktop } = useResponsive();
   const { isFeatureEnabled } = useFeatureFlags();
   const segments = useSegments();
-  const currentLeaf = segments[1] as string | undefined;
+  const currentLeaf = (segments as string[])[1];
   const requiredFlag = currentLeaf ? PORTAL_ROUTE_FLAGS[currentLeaf] : undefined;
 
   if (requiredFlag && !isFeatureEnabled(requiredFlag)) {
